@@ -1,0 +1,284 @@
+:root {
+    --bg: #0f1418;
+    --panel: #151d22;
+    --panel-2: #1b252b;
+    --ink: #e7ece8;
+    --muted: #9aa8a2;
+    --line: #2c3a42;
+    --signal: #d8992a;
+    --signal-2: #6ca290;
+    --danger: #bb4d35;
+    --shadow: 0 18px 38px rgba(0, 0, 0, 0.26);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    font-family: "IBM Plex Mono", monospace;
+    background:
+        radial-gradient(circle at top left, rgba(216, 153, 42, 0.08), transparent 24%),
+        linear-gradient(180deg, #12181d 0%, var(--bg) 40%, #0b1013 100%);
+    color: var(--ink);
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+p {
+    margin: 0 0 1rem;
+    line-height: 1.7;
+    color: var(--muted);
+}
+
+h1,
+h2,
+h3 {
+    margin: 0 0 1rem;
+    font-family: "Oswald", sans-serif;
+    line-height: 1.02;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--ink);
+}
+
+h1 {
+    font-size: clamp(3rem, 6vw, 5.8rem);
+}
+
+h2 {
+    font-size: clamp(2rem, 4vw, 3.5rem);
+}
+
+h3 {
+    font-size: 1.4rem;
+}
+
+.shell {
+    width: min(1160px, calc(100% - 2rem));
+    margin: 0 auto;
+}
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    backdrop-filter: blur(12px);
+    background: rgba(15, 20, 24, 0.86);
+    border-bottom: 1px solid rgba(216, 153, 42, 0.12);
+}
+
+.nav-shell,
+.footer-shell,
+.section-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.nav-shell,
+.footer-shell {
+    padding: 1rem 0;
+}
+
+.brand {
+    font-family: "Oswald", sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.site-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+}
+
+.site-nav a {
+    color: var(--muted);
+}
+
+.site-nav a:hover {
+    color: var(--ink);
+}
+
+.hero {
+    display: grid;
+    grid-template-columns: 1.45fr 0.7fr;
+    gap: 1.5rem;
+    padding: 5rem 0 3rem;
+    align-items: end;
+}
+
+.eyebrow,
+.section-kicker,
+.panel-label,
+.small-label {
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--signal);
+}
+
+.hero-text {
+    max-width: 48rem;
+    font-size: 1.02rem;
+}
+
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    margin-top: 1.5rem;
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0.85rem 1.2rem;
+    border-radius: 2px;
+    border: 1px solid var(--signal);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.button-solid {
+    background: var(--signal);
+    color: #101417;
+    border-color: var(--signal);
+}
+
+.button-ghost {
+    color: var(--ink);
+    background: transparent;
+}
+
+.card,
+.hero-panel {
+    background:
+        linear-gradient(180deg, rgba(27, 37, 43, 0.95), rgba(17, 25, 30, 0.96));
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: var(--shadow);
+    padding: 1.35rem;
+}
+
+.panel-list,
+.detail-list {
+    margin: 0;
+    padding-left: 1.1rem;
+    color: var(--muted);
+}
+
+.panel-list li + li,
+.detail-list li + li {
+    margin-top: 0.55rem;
+}
+
+.section {
+    padding: 2.4rem 0;
+}
+
+.section-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 0.8fr;
+    gap: 1.5rem;
+}
+
+.lane-grid,
+.architecture-grid,
+.notes-grid {
+    display: grid;
+    gap: 1rem;
+}
+
+.lane-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.architecture-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.notes-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lane-card,
+.architecture-card,
+.note-card {
+    min-height: 100%;
+}
+
+.architecture-card span,
+.roadmap-item span {
+    display: inline-block;
+    margin-bottom: 0.8rem;
+    color: var(--signal);
+    font-family: "Oswald", sans-serif;
+    font-size: 1.45rem;
+}
+
+.card-copy {
+    color: var(--ink);
+}
+
+.roadmap-section {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.roadmap-item + .roadmap-item {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(216, 153, 42, 0.12);
+}
+
+.site-footer {
+    margin-top: 3rem;
+    border-top: 1px solid rgba(216, 153, 42, 0.12);
+    background: rgba(10, 14, 17, 0.84);
+}
+
+@media (max-width: 960px) {
+    .hero,
+    .section-grid,
+    .lane-grid,
+    .architecture-grid,
+    .notes-grid,
+    .roadmap-section {
+        grid-template-columns: 1fr;
+    }
+
+    .nav-shell,
+    .footer-shell,
+    .section-heading {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 640px) {
+    .shell {
+        width: min(100% - 1.2rem, 1160px);
+    }
+
+    .hero {
+        padding-top: 3.75rem;
+    }
+}

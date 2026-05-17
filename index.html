@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Talk to My Machine</title>
+    <meta name="description" content="Industrial AI for corrugator scheduling, paper mill optimization, and plant decision support.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="shell nav-shell">
+            <a class="brand" href="index.html">talk to my machine</a>
+            <nav class="site-nav" aria-label="Primary">
+                <a href="#overview">Overview</a>
+                <a href="#lanes">Production Lanes</a>
+                <a href="#architecture">Architecture</a>
+                <a href="#roadmap">Roadmap</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero shell">
+            <div class="hero-copy">
+                <p class="eyebrow">Industrial AI + optimization</p>
+                <h1>Manufacturing runtime truth, deterministic scheduling, and grounded plant decision support.</h1>
+                <p class="hero-text">Talk to My Machine is a manufacturing digital twin and operations assistant focused on corrugator scheduling, paper mill optimization, runtime visibility, and operator-readable AI support.</p>
+                <div class="hero-actions">
+                    <a class="button button-solid" href="#overview">Explore the project</a>
+                    <a class="button button-ghost" href="#architecture">See the architecture</a>
+                </div>
+            </div>
+            <aside class="hero-panel">
+                <p class="panel-label">Core posture</p>
+                <ul class="panel-list">
+                    <li>Deterministic optimization owns feasibility</li>
+                    <li>Grounded AI owns explanation and legibility</li>
+                    <li>Manufacturing physics remain first-class</li>
+                </ul>
+            </aside>
+        </section>
+
+        <section class="section shell section-grid" id="overview">
+            <div>
+                <p class="section-kicker">What it is</p>
+                <h2>A plant-facing operating surface, not just another dashboard.</h2>
+                <p>Corrugator scheduling is not only about finding a sequence. It is about keeping a real machine running under physical constraints, changing order flow, trim loss, download windows, execution pressure, and operator context. Talk to My Machine is built to make those decisions both feasible and readable.</p>
+            </div>
+            <div class="card">
+                <p class="small-label">Why it exists</p>
+                <p class="card-copy">Most systems either optimize without explaining or explain without grounding themselves in machine truth. This project is an attempt to do both parts well.</p>
+            </div>
+        </section>
+
+        <section class="section shell" id="lanes">
+            <div class="section-heading">
+                <div>
+                    <p class="section-kicker">Production lanes</p>
+                    <h2>Two manufacturing surfaces, one decision-support story.</h2>
+                </div>
+            </div>
+
+            <div class="lane-grid">
+                <article class="card lane-card">
+                    <p class="small-label">Lane 01</p>
+                    <h3>Corrugator</h3>
+                    <p>The corrugator lane handles order accumulation, schedule release, download windows, execution state, routing context, waste visibility, and shift-level reporting.</p>
+                    <ul class="detail-list">
+                        <li>site-aware pool accumulation</li>
+                        <li>greedy and CP-SAT schedule comparison</li>
+                        <li>download window lifecycle</li>
+                        <li>operator-readable resequence notes</li>
+                    </ul>
+                </article>
+
+                <article class="card lane-card">
+                    <p class="small-label">Lane 02</p>
+                    <h3>Paper mill</h3>
+                    <p>The paper mill lane focuses on cutting stock, reel allocation, schedule planning, downtime intelligence, and cleaner material utilization decisions.</p>
+                    <ul class="detail-list">
+                        <li>cutting stock formulation</li>
+                        <li>reel and order alignment</li>
+                        <li>downtime and PM intelligence</li>
+                        <li>warehouse-backed operational reporting</li>
+                    </ul>
+                </article>
+            </div>
+        </section>
+
+        <section class="section shell" id="architecture">
+            <div class="section-heading">
+                <div>
+                    <p class="section-kicker">Architecture</p>
+                    <h2>Built in layers so policy, truth, and explanation do not get confused.</h2>
+                </div>
+            </div>
+
+            <div class="architecture-grid">
+                <article class="card architecture-card">
+                    <span>01</span>
+                    <h3>Runtime</h3>
+                    <p>Machine-facing state, execution context, protocol data, and released schedule truth.</p>
+                </article>
+                <article class="card architecture-card">
+                    <span>02</span>
+                    <h3>Optimization</h3>
+                    <p>Deterministic scheduling authority through greedy baselines, CP-SAT comparison, and practical release logic.</p>
+                </article>
+                <article class="card architecture-card">
+                    <span>03</span>
+                    <h3>Analytics</h3>
+                    <p>DuckDB-backed operational reporting and warehouse-first summaries grounded in real records.</p>
+                </article>
+                <article class="card architecture-card">
+                    <span>04</span>
+                    <h3>Agent layer</h3>
+                    <p>Grounded explanations, shift summaries, downtime notes, and readable context without inventing feasibility.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="section shell">
+            <div class="section-heading">
+                <div>
+                    <p class="section-kicker">Technical notes</p>
+                    <h2>The public version starts with architecture and rigor before it starts with a flashy demo.</h2>
+                </div>
+            </div>
+
+            <div class="notes-grid">
+                <article class="card note-card">
+                    <h3>Deterministic first</h3>
+                    <p>Scheduling authority stays with the optimizer. The LLM helps summarize, explain, and surface decisions, but it does not invent feasibility.</p>
+                </article>
+                <article class="card note-card">
+                    <h3>Manufacturing vocabulary matters</h3>
+                    <p>The system is built around real production concepts like CI, trim, release windows, runtime state, and site-specific flow, not generic software abstractions.</p>
+                </article>
+                <article class="card note-card">
+                    <h3>Legibility is a feature</h3>
+                    <p>Operator-readable context, visible state changes, and clear explanation are part of the product, not an afterthought.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="section shell roadmap-section" id="roadmap">
+            <div>
+                <p class="section-kicker">Roadmap</p>
+                <h2>Public-facing now, deeper demos later.</h2>
+                <p>This site is the first public layer. The broader local application continues evolving in parallel, and later versions of this project page can expose screenshots, architecture diagrams, and a narrower grounded demo over sample plant data.</p>
+            </div>
+            <div class="card roadmap-card">
+                <div class="roadmap-item">
+                    <span>Now</span>
+                    <p>Project story, architecture, lanes, and technical framing.</p>
+                </div>
+                <div class="roadmap-item">
+                    <span>Next</span>
+                    <p>Screenshots, diagrams, and linked algorithm showcase repos.</p>
+                </div>
+                <div class="roadmap-item">
+                    <span>Later</span>
+                    <p>A small public demo over grounded manufacturing sample data.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="shell footer-shell">
+            <p>Talk to My Machine is an industrial AI and operations research project focused on manufacturing runtime truth, optimization, and readable decision support.</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
