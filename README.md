@@ -22,6 +22,19 @@ This repo is intended to be the public-facing project surface for the private/lo
 - Technical notes
 - Roadmap
 
+## Domain posture
+
+Recommended split:
+
+- `talktomymachine.com`
+  - public landing page / project narrative
+  - GitHub Pages or similar static deployment
+- `talktomymachine.ai`
+  - live application or application entrypoint
+  - app runtime, API, auth, and environment-specific infrastructure
+
+See [`docs/domain-deployment-plan.md`](./docs/domain-deployment-plan.md).
+
 ## Next steps
 
 1. add screenshots and diagrams from the local app
