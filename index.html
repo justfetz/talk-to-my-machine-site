@@ -16,6 +16,7 @@
     <nav class="links">
       <a href="#machines">Machines</a>
       <a href="#how">How it works</a>
+      <a href="#work">Work with me</a>
       <a href="#research">Research</a>
       <a href="#about">About</a>
     </nav>
@@ -69,6 +70,7 @@
           <li>Starts in shadow mode: it schedules beside yours and releases nothing.</li>
         </ul>
         <div class="ctas">
+          <a class="btn primary" href="#work">Book a scheduling demo</a>
           <a class="btn" href="https://justfetz.github.io/posts/corrugator-search-space.html" target="_blank" rel="noopener">How it searches ↗</a>
           <a class="btn" href="https://justfetz.github.io/posts/one-problem.html" target="_blank" rel="noopener">Why it's one problem ↗</a>
         </div>
@@ -158,6 +160,35 @@
   </div>
 </section>
 
+<section id="work">
+  <div class="wrap">
+    <p class="mono kicker">Work with me</p>
+    <h2>Start with one question about your plant.</h2>
+    <p class="intro">Every engagement starts small, on your own history, in shadow mode. You see the answer and the work behind it before anything touches the floor.</p>
+    <div class="grid two">
+      <div class="card"><span class="badge live">Assessment</span><h3>Where is the money</h3><p class="q">Which losses cost you the most, ranked in dollars?</p><p>Twelve months of downtime, waste and trim, priced at your own rates and split into what a supervisor controls and what the schedule drives.</p></div>
+      <div class="card"><span class="badge live">Pilot</span><h3>Shadow scheduling</h3><p class="q">Could a scheduler beat yours, or explain why yours won?</p><p>Your past order pools replayed through the engine and scored on the same yardstick as the schedules you actually ran. Nothing is sent to the machine.</p></div>
+      <div class="card"><span class="badge live">Build</span><h3>A data agent on your records</h3><p class="q">Can your team ask the plant a question in plain words?</p><p>A bounded agent over your own production records. Every number comes from a query, and every answer has a test behind it.</p></div>
+      <div class="card"><span class="badge live">Assessment</span><h3>Loads and network</h3><p class="q">Are you shipping air, or supplying from the wrong mill?</p><p>Truck cubing on your real loads, and a cost model of your supply network.</p></div>
+    </div>
+
+    <div class="roi" style="margin-top:34px;border:1px solid var(--ink);background:var(--paper);padding:28px">
+      <p class="mono kicker">What a point of waste is worth: illustrative</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;margin:16px 0">
+        <label class="mono" style="color:var(--muted)">Annual board and paper spend ($)<br><input id="spend" type="number" value="10000000" step="500000" style="margin-top:6px;width:100%;font:500 18px var(--fb);padding:8px;border:1px solid var(--line);background:var(--bg)"></label>
+        <label class="mono" style="color:var(--muted)">Current waste (%)<br><input id="cur" type="number" value="8" step="0.5" style="margin-top:6px;width:100%;font:500 18px var(--fb);padding:8px;border:1px solid var(--line);background:var(--bg)"></label>
+        <label class="mono" style="color:var(--muted)">Target waste (%)<br><input id="tgt" type="number" value="7" step="0.5" style="margin-top:6px;width:100%;font:500 18px var(--fb);padding:8px;border:1px solid var(--line);background:var(--bg)"></label>
+      </div>
+      <p style="font-family:var(--fh);font-weight:600;font-size:34px;text-transform:uppercase">Potential savings: <span id="save">$100,000</span> a year</p>
+      <p class="mono" style="color:var(--soft);margin-top:8px">Illustrative only: spend × (current − target waste). Real savings depend on your plant and must be measured.</p>
+    </div>
+
+    <div class="ctas" style="margin-top:26px">
+      <a class="btn primary" href="https://www.linkedin.com/in/jasonmfetzer/" target="_blank" rel="noopener">Message me on LinkedIn ↗</a>
+    </div>
+  </div>
+</section>
+
 <section id="research">
   <div class="wrap">
     <p class="mono kicker">Research</p>
@@ -215,5 +246,8 @@
   </div>
 </footer>
 
+<script>
+(function(){var f=function(){var s=+document.getElementById('spend').value||0,c=+document.getElementById('cur').value||0,t=+document.getElementById('tgt').value||0;var v=Math.max(0,s*(c-t)/100);document.getElementById('save').textContent='$'+Math.round(v).toLocaleString('en-US');};['spend','cur','tgt'].forEach(function(id){document.getElementById(id).addEventListener('input',f)});f();})();
+</script>
 </body>
 </html>
