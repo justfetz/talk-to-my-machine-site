@@ -1,0 +1,1 @@
+Barlow and Barlow Condensed (Jeremy Tribby) and IBM Plex Mono (IBM) are licensed under the SIL Open Font License 1.1, which allows self-hosting and redistribution with the fonts: https://openfontlicense.org
