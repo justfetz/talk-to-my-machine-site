@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research · Talk to My Machine</title>
+<meta name="description" content="Research notes on corrugated process science, operations research, industrial AI and supply chain, each with its sources.">
+
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap nav">
+  <a class="brand" href="../index.html">Talk to My Machine<small>Industrial AI · research &amp; engineering</small></a>
+  <button class="menu" type="button" aria-expanded="false" aria-controls="navigation">Menu</button>
+  <nav class="nav-links" id="navigation" aria-label="Primary">
+    <a href="../research/index.html" aria-current="page">Research</a>
+    <a href="../evaluations/index.html">Evaluations</a>
+    <a href="../scheduler/index.html">Scheduler</a>
+    <a href="../index.html#machines">Machines</a>
+    <a href="../index.html#work">Work with us</a>
+    <a href="../index.html#about">About</a>
+  </nav>
+</div></header>
+<main id="main">
+
+<section class="section" style="border-top:0;padding-top:56px"><div class="wrap">
+  <div class="heading">
+    <span class="eyebrow">Research</span>
+    <h1>The machine has a literature.</h1>
+    <p class="lede">Before asking AI to reason about a process, understand the science, mathematics and engineering that govern it. Each note says which parts are published evidence, which are our interpretation, and what is still unresolved.</p>
+  </div>
+  <label class="meta" for="q">Search the notes</label><br>
+  <input class="search" id="q" type="search" placeholder="bond, trim, knives, freight…" autocomplete="off">
+  <div class="filters" role="group" aria-label="Filter by topic"><button class="chip" type="button" aria-pressed="true" data-f="all">All</button> <button class="chip" type="button" aria-pressed="false" data-f="Industrial AI">Industrial AI</button> <button class="chip" type="button" aria-pressed="false" data-f="Logistics">Logistics</button> <button class="chip" type="button" aria-pressed="false" data-f="Operations research">Operations research</button> <button class="chip" type="button" aria-pressed="false" data-f="Process science">Process science</button> <button class="chip" type="button" aria-pressed="false" data-f="Supply chain">Supply chain</button></div>
+  <div id="pubs">
+  <a class="pub" href="bond.html" data-type="Literature review" data-topic="Process science">
+    <span class="meta">Literature review</span>
+    <div><h3>Why bond fails at speed, and what the research says to check first</h3><p>Moisture outranks heat. What IPST and Institute of Paper Chemistry studies measured, and where a plant's own data must take over. <span class="note">· Process science</span></p></div>
+    <span class="go">Read →</span>
+  </a>
+  <a class="pub" href="https://justfetz.github.io/posts/corrugator-search-space.html" target="_blank" rel="noopener" data-type="Computational" data-topic="Operations research">
+    <span class="meta">Computational</span>
+    <div><h3>One grade partition, every schema it could run, and where each one dies</h3><p>An interactive walk through the corrugator search space and the pruning ladder. <span class="note">· Operations research</span></p></div>
+    <span class="go">Read ↗</span>
+  </a>
+  <a class="pub" href="https://justfetz.github.io/posts/one-problem.html" target="_blank" rel="noopener" data-type="Essay" data-topic="Operations research">
+    <span class="meta">Essay</span>
+    <div><h3>It's all one problem</h3><p>Eleven years of learning why trim, scheduling and sequencing can't be solved one piece at a time. <span class="note">· Operations research</span></p></div>
+    <span class="go">Read ↗</span>
+  </a>
+  <a class="pub" href="https://justfetz.github.io/posts/corrugator-shift-investigator.html" target="_blank" rel="noopener" data-type="Engineering note" data-topic="Industrial AI">
+    <span class="meta">Engineering note</span>
+    <div><h3>An agent that investigates a bad shift, and isn't allowed to do arithmetic</h3><p>How the data agent keeps every number grounded in a query. <span class="note">· Industrial AI</span></p></div>
+    <span class="go">Read ↗</span>
+  </a>
+  <a class="pub" href="https://justfetz.github.io/posts/corrugator-dashboard.html" target="_blank" rel="noopener" data-type="Engineering note" data-topic="Industrial AI">
+    <span class="meta">Engineering note</span>
+    <div><h3>Where the money hides in a corrugator's numbers</h3><p>Losses priced in dollars, controllable versus schedule-driven. <span class="note">· Industrial AI</span></p></div>
+    <span class="go">Read ↗</span>
+  </a>
+  <a class="pub" href="https://justfetz.github.io/posts/truck-cubing-3d.html" target="_blank" rel="noopener" data-type="Engineering note" data-topic="Logistics">
+    <span class="meta">Engineering note</span>
+    <div><h3>Are you shipping too much empty space?</h3><p>Loading the most product onto a 53-foot trailer, in 3D. <span class="note">· Logistics</span></p></div>
+    <span class="go">Read ↗</span>
+  </a>
+  <a class="pub" href="https://justfetz.github.io/posts/the-paper-network.html" target="_blank" rel="noopener" data-type="Engineering note" data-topic="Supply chain">
+    <span class="meta">Engineering note</span>
+    <div><h3>The paper network</h3><p>Containerboard capacity, demand and freight from public data, as a minimum-cost flow. <span class="note">· Supply chain</span></p></div>
+    <span class="go">Read ↗</span>
+  </a>
+  <div class="pub planned" data-type="AI evaluation" data-topic="Industrial AI">
+    <span class="meta">AI evaluation</span>
+    <div><h3>Can language models reason about slitter-scorer constraints?</h3><p>Knives, levels, scores and trim as a test of physical reasoning. <span class="note">· Industrial AI</span></p></div>
+    <span class="go">Planned</span>
+  </div>
+  <div class="pub planned" data-type="Computational" data-topic="Operations research">
+    <span class="meta">Computational</span>
+    <div><h3>Does learning improve on mathematical optimization in corrugator scheduling?</h3><p>A replay of the same order pools through the greedy, solver-only and learning-assisted schedulers. <span class="note">· Operations research</span></p></div>
+    <span class="go">Planned</span>
+  </div>
+  <div class="pub planned" data-type="Literature review" data-topic="Process science">
+    <span class="meta">Literature review</span>
+    <div><h3>Not all warp starts on the corrugator</h3><p>Moisture imbalance between liners, uneven drying, and causes at the paper mill. <span class="note">· Process science</span></p></div>
+    <span class="go">Planned</span>
+  </div>
+  </div>
+  <p class="note" id="none" hidden>No notes match that search.</p>
+  <p class="note" style="margin-top:22px">Types: literature review (published evidence, summarized), computational (our models and experiments), AI evaluation (tests of AI systems), engineering note (how a machine was built), essay. Notes marked "Planned" are research questions, not findings.</p>
+</div></section>
+</main>
+<footer class="footer"><div class="wrap">
+  <span>Talk to My Machine · research &amp; engineering for corrugated</span>
+  <span>Synthetic and public data. No plant results claimed.</span>
+</div></footer>
+<script>
+{const b=document.querySelector('.menu'),n=document.querySelector('#navigation');
+const close=()=>{n.classList.remove('open');b.setAttribute('aria-expanded','false')};
+b.addEventListener('click',()=>{const o=n.classList.toggle('open');b.setAttribute('aria-expanded',String(o))});
+n.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&n.classList.contains('open')){close();b.focus()}});}
+</script>
+<script>
+{const q=document.getElementById('q'),chips=[...document.querySelectorAll('.chip')],items=[...document.querySelectorAll('#pubs .pub')],none=document.getElementById('none');let f='all';
+const run=()=>{const s=q.value.trim().toLowerCase();let n=0;items.forEach(el=>{const ok=(f==='all'||el.dataset.topic===f)&&(!s||el.textContent.toLowerCase().includes(s));el.hidden=!ok;if(ok)n++});none.hidden=n>0};
+chips.forEach(c=>c.addEventListener('click',()=>{f=c.dataset.f;chips.forEach(x=>x.setAttribute('aria-pressed',String(x===c)));run()}));q.addEventListener('input',run);}
+</script>
+</body>
+</html>

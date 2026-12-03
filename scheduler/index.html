@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The autonomous corrugator scheduler · Talk to My Machine</title>
+<meta name="description" content="An autonomous corrugator scheduler: exact solvers own feasibility, learning chooses among approved plans, and people set the authority.">
+
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap nav">
+  <a class="brand" href="../index.html">Talk to My Machine<small>Industrial AI · research &amp; engineering</small></a>
+  <button class="menu" type="button" aria-expanded="false" aria-controls="navigation">Menu</button>
+  <nav class="nav-links" id="navigation" aria-label="Primary">
+    <a href="../research/index.html">Research</a>
+    <a href="../evaluations/index.html">Evaluations</a>
+    <a href="../scheduler/index.html" aria-current="page">Scheduler</a>
+    <a href="../index.html#machines">Machines</a>
+    <a href="../index.html#work">Work with us</a>
+    <a href="../index.html#about">About</a>
+  </nav>
+</div></header>
+<main id="main">
+
+<section class="section dark" style="border-top:0;padding-top:56px"><div class="wrap split">
+  <div class="stack">
+    <span class="eyebrow">Flagship system · private preview · synthetic twin</span>
+    <h1 style="color:var(--onDark)">Let your corrugator cook.</h1>
+    <p class="lede" style="color:var(--onDark2)">An autonomous scheduler for a corrugator. It takes an open order pool to a released schedule the machine can run, explains why each choice won, and lets a person set how much it may do on its own.</p>
+    <div class="actions"><a class="btn primary" href="#problem">Why it's hard <span aria-hidden="true">↓</span></a><a class="btn" href="#authority">How authority works <span aria-hidden="true">↓</span></a></div>
+  </div>
+  <figure class="figure" style="border-color:#6b5641;background:var(--dark2)"><svg viewBox="0 0 560 300" role="img" aria-labelledby="fig3t"><title id="fig3t">How the scheduler decides: from the order pool to plan versus actual</title>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d9c5a6"/></marker></defs>
+<g font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#f1e6d3">
+<g fill="none" stroke="#d9c5a6" stroke-width="1.3">
+<rect x="10" y="20" width="118" height="44"/><rect x="160" y="8" width="150" height="26"/><rect x="160" y="40" width="150" height="26"/><rect x="160" y="72" width="150" height="26"/>
+<rect x="350" y="30" width="190" height="50"/><rect x="350" y="120" width="190" height="50"/><rect x="160" y="120" width="150" height="50"/><rect x="10" y="120" width="110" height="50"/>
+<rect x="160" y="210" width="380" height="50" stroke-dasharray="4 3"/>
+<path d="M128 42 H158" marker-end="url(#ar)"/><path d="M310 52 H348" marker-end="url(#ar)"/>
+<path d="M445 80 V118" marker-end="url(#ar)"/><path d="M350 145 H312" marker-end="url(#ar)"/><path d="M160 145 H122" marker-end="url(#ar)"/>
+<path d="M65 170 V235 H158" marker-end="url(#ar)"/><path d="M445 210 V172" marker-end="url(#ar)"/>
+</g>
+<text x="20" y="39">ORDER POOL</text><text x="20" y="54" fill="#d9c5a6">orders, dates</text>
+<text x="168" y="25">GREEDY BASELINE</text><text x="168" y="57">CP-SAT SOLVER</text><text x="168" y="89">SCHEMA MASTER</text>
+<text x="358" y="50">FEASIBLE CANDIDATES</text><text x="358" y="66" fill="#d9c5a6">solvers own feasibility</text>
+<text x="358" y="140">SELECTION</text><text x="358" y="156" fill="#d9c5a6">learns from completed runs</text>
+<text x="168" y="140">AUTHORITY DIAL</text><text x="168" y="156" fill="#d9c5a6">advisory/assisted/auto</text>
+<text x="18" y="140">RELEASE AND</text><text x="18" y="155">DOWNLOAD</text>
+<text x="168" y="230">PRODUCTION RECORDS → PLAN VS ACTUAL → FEEDBACK</text><text x="168" y="248" fill="#d9c5a6">what ran is compared with what was planned</text>
+<text x="10" y="292" font-size="9.5" fill="#d9c5a6">FIG. 03 · TECHNICAL DIAGRAM OF THE SCHEDULER ON ITS SYNTHETIC TWIN · NOT A SCREENSHOT</text>
+</g></svg></figure>
+</div></section>
+
+<section class="section" id="problem"><div class="wrap split">
+  <div class="stack">
+    <span class="eyebrow">The problem</span>
+    <h2>The schedule is a physical object.</h2>
+    <p class="lede">Orders become combinations. Combinations become setups. Setups become real paper moving through a machine.</p>
+    <p>A corrugator runs one board grade at a time across a wide web, slit and scored into several orders side by side, then cut to length. Every setup has to fit the machine exactly, and every change between setups costs speed and board.</p>
+    <p>The space is enormous. <a href="https://justfetz.github.io/posts/one-problem.html" target="_blank" rel="noopener">For fifteen orders of one grade</a> there are somewhere between a hundred thousand and a million feasible patterns before a single run length is chosen. A planner works through a small part of that space by experience. A good engine searches far more of it, and can say how close it got.</p>
+    <div class="actions"><a class="btn primary" href="https://justfetz.github.io/posts/corrugator-search-space.html" target="_blank" rel="noopener">Walk the search space yourself ↗</a><a class="btn" href="https://justfetz.github.io/posts/one-problem.html" target="_blank" rel="noopener">Read "It's all one problem" ↗</a></div>
+  </div>
+  <div class="stack">
+    <span class="meta">What every setup must respect</span>
+    <div class="tbl"><table>
+      <tr><th>Constraint</th><th>In plain words</th></tr>
+      <tr><td>Knives and levels</td><td>Each knife cuts one order per setup. An order can use more than one position.</td></tr>
+      <tr><td>Scores</td><td>Score lines have to fit on the scoring shafts with the spacing the machine allows.</td></tr>
+      <tr><td>Side trim</td><td>The trim left at each edge has a limit, or the trim chute can't take it.</td></tr>
+      <tr><td>One grade per setup</td><td>Every order in a setup shares the same board grade.</td></tr>
+      <tr><td>Flutes</td><td>Which flutes can run on which single facer is real machine physics.</td></tr>
+      <tr><td>Due dates and changeovers</td><td>Grade and width changes cost speed and board, and late orders cost customers.</td></tr>
+    </table></div>
+  </div>
+</div></section>
+
+<section class="section light"><div class="wrap">
+  <div class="heading"><span class="eyebrow">How it decides</span><h2>Math before model.</h2><p class="lede">The engines decide what is possible. Learning decides among the possible. People decide how far it goes.</p></div>
+  <div class="grid3">
+    <div class="card"><span class="meta">01 · Search</span><h3>Three engines, one yardstick</h3><p>A greedy baseline, a CP-SAT solver and a schema-based master each build candidate schedules from the same pool. Infeasible plans never reach the next step.</p></div>
+    <div class="card"><span class="meta">02 · Select</span><h3>Learning among approved plans</h3><p>The selection step chooses among feasible candidates and learns from schedules that actually ran. It never creates a plan of its own.</p></div>
+    <div class="card"><span class="meta">03 · Explain</span><h3>Why this one won</h3><p>Every release records how each candidate scored and why the winner won, so a planner can challenge a choice.</p></div>
+  </div>
+</div></section>
+
+<section class="section dark" id="authority"><div class="wrap split">
+  <div class="stack">
+    <span class="eyebrow">Governance</span>
+    <h2>Authority is adjustable, not binary.</h2>
+    <p>The scheduler has a dial, built and tested on the synthetic twin. A person sets it and can turn it back at any time, and every change is recorded with who made it and why.</p>
+    <p>Every proposal, and every accept or reject, goes into a ledger. Plan versus actual then compares what was planned with what ran.</p>
+  </div>
+  <div class="stack">
+    <ul class="rulelist">
+      <li><b>Advisory</b>It recommends a schedule and changes nothing. Releases and anything sent to the machine are refused.</li>
+      <li><b>Assisted</b>It releases a schedule, and a person sends each piece to the machine. Changes to the sequence are proposed, never applied.</li>
+      <li><b>Autonomous</b>It releases and sends within the modelled constraints, and every action is logged.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="section"><div class="wrap split">
+  <div class="stack">
+    <span class="eyebrow">Deployment</span>
+    <h2>Sit beside the scheduler before replacing it.</h2>
+    <p>The first step in a plant is shadow mode. Past order pools are replayed through the engine and scored against the schedules that actually ran, on the same yardstick, and nothing is sent to the machine. Authority grows only when the evidence supports it.</p>
+    <p class="note">This is a deployment framework, not a claim about any plant.</p>
+  </div>
+  <div class="stack">
+    <ul class="rulelist" style="color:var(--muted)">
+      <li style="border-color:var(--rule)"><b style="color:var(--ink)">01 · Observe</b>Study existing schedules and what actually ran.</li>
+      <li style="border-color:var(--rule)"><b style="color:var(--ink)">02 · Shadow</b>Generate alternatives without touching production.</li>
+      <li style="border-color:var(--rule)"><b style="color:var(--ink)">03 · Recommend</b>Put plans in front of a person for review.</li>
+      <li style="border-color:var(--rule)"><b style="color:var(--ink)">04 · Approved execution</b>Release only after a person authorizes it.</li>
+      <li style="border-color:var(--rule)"><b style="color:var(--ink)">05 · Bounded autonomy</b>Automate only within validated limits.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="section light"><div class="wrap">
+  <div class="heading"><span class="eyebrow">Evidence</span><h2>Evidence before autonomy.</h2><p class="lede">What the scheduler will be measured on, against the greedy baseline and solver-only plans, on the same order pools.</p></div>
+  <div class="tbl"><table>
+    <tr><th>Measure</th><th>Why it matters</th></tr>
+    <tr><td>Constraint violations</td><td>Feasibility under the modelled machine</td></tr>
+    <tr><td>Side trim and waste</td><td>Board you pay for and throw away</td></tr>
+    <tr><td>Grade and width changes</td><td>Setup time and lost speed</td></tr>
+    <tr><td>Late orders</td><td>Customer service</td></tr>
+    <tr><td>Time to build a schedule</td><td>Planner time</td></tr>
+    <tr><td>What learning adds</td><td>Whether selection beats the solvers alone</td></tr>
+  </table></div>
+  <p class="note">The replay harness exists. Results will be published here once they are run and checked. None are claimed yet.</p>
+  <div class="actions" style="margin-top:18px"><a class="btn primary" href="../evaluations/index.html">The evaluation program <span aria-hidden="true">→</span></a><a class="btn" href="../index.html#work">Work with us <span aria-hidden="true">→</span></a></div>
+</div></section>
+</main>
+<footer class="footer"><div class="wrap">
+  <span>Talk to My Machine · research &amp; engineering for corrugated</span>
+  <span>Synthetic and public data. No plant results claimed.</span>
+</div></footer>
+<script>
+{const b=document.querySelector('.menu'),n=document.querySelector('#navigation');
+const close=()=>{n.classList.remove('open');b.setAttribute('aria-expanded','false')};
+b.addEventListener('click',()=>{const o=n.classList.toggle('open');b.setAttribute('aria-expanded',String(o))});
+n.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&n.classList.contains('open')){close();b.focus()}});}
+</script>
+</body>
+</html>
