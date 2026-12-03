@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Industrial AI evaluations · Talk to My Machine</title>
+<meta name="description" content="Three kinds of test for industrial AI in corrugated: application tests, a corrugated AI benchmark, and decision evaluations.">
+
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap nav">
+  <a class="brand" href="../index.html">Talk to My Machine<small>Industrial AI · research &amp; engineering</small></a>
+  <button class="menu" type="button" aria-expanded="false" aria-controls="navigation">Menu</button>
+  <nav class="nav-links" id="navigation" aria-label="Primary">
+    <a href="../research/">Research</a>
+    <a href="../evaluations/" aria-current="page">Evaluations</a>
+    <a href="../scheduler/">Scheduler</a>
+    <a href="../index.html#machines">Machines</a>
+    <a href="../index.html#work">Work with us</a>
+    <a href="../index.html#about">About</a>
+  </nav>
+</div></header>
+<main id="main">
+
+<section class="section" style="border-top:0;padding-top:56px"><div class="wrap">
+  <div class="heading">
+    <span class="eyebrow">Industrial AI evaluations</span>
+    <h1>What can AI actually do in corrugated?</h1>
+    <p class="lede">General benchmarks test coding and general reasoning. A plant needs to know whether a system can be trusted on its own work. Here are three kinds of test, and which of them exist.</p>
+  </div>
+  <div class="grid3">
+    <div class="card"><span class="tag live">Live</span><span class="meta">01 · Application tests</span><h3>Testing our own systems</h3>
+      <p>The data agent runs on a public set of golden cases. Each case is a question with its expected answer, a refusal case, or a value computed independently of the agent. A change merges only if every case still passes, with none removed or weakened.</p>
+      <a class="btn primary" href="https://shift.talktomymachine.ai/evals" target="_blank" rel="noopener">See the test cases ↗</a></div>
+    <div class="card"><span class="tag plan">Proposed</span><span class="meta">02 · Corrugated AI benchmark</span><h3>Testing industrial reasoning</h3>
+      <p>Process knowledge, calculations, physical constraints such as knives, levels and trim, reading the literature, and knowing when information is missing. Architectures get compared, not only models: a model alone, with the literature, with structured data, and with deterministic tools.</p></div>
+    <div class="card"><span class="tag plan">Proposed</span><span class="meta">03 · Decision evaluations</span><h3>Testing operational outcomes</h3>
+      <p>Scheduling feasibility, trim, changeovers, late orders and what learning adds, measured against a greedy baseline and solver-only plans on the same order pools.</p>
+      <a class="btn" href="../scheduler/#authority">The scheduler <span aria-hidden="true">→</span></a></div>
+  </div>
+</div></section>
+<section class="section light"><div class="wrap split">
+  <div class="stack"><span class="eyebrow">Method</span><h2>How results will be reported.</h2>
+    <p>Every published evaluation states its question, the test set, the model versions and date, the prompts and tools, how it was scored, the baselines, the results, examples of failures and its limits. A held-out set is kept for anything we tuned against. Negative results get published too.</p></div>
+  <div class="stack"><span class="eyebrow">Why it matters</span><p class="quote">The question isn't which model is smartest. It's which system can be trusted with your operation.</p>
+    <p>That is also a service: testing whether your vendor's or your team's AI is reliable on your own tasks, without replacing anything you run.</p>
+    <a class="btn primary" href="../index.html#work">Work with us <span aria-hidden="true">→</span></a></div>
+</div></section>
+</main>
+<footer class="footer"><div class="wrap">
+  <span>Talk to My Machine · research &amp; engineering for corrugated</span>
+  <span>Synthetic and public data. No plant results claimed.</span>
+</div></footer>
+<script>
+{const b=document.querySelector('.menu'),n=document.querySelector('#navigation');
+const close=()=>{n.classList.remove('open');b.setAttribute('aria-expanded','false')};
+b.addEventListener('click',()=>{const o=n.classList.toggle('open');b.setAttribute('aria-expanded',String(o))});
+n.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&n.classList.contains('open')){close();b.focus()}});}
+</script>
+</body>
+</html>

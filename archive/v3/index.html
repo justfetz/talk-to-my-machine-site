@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talk to My Machine — practical AI for manufacturing operations</title>
+<meta name="description" content="Working AI and optimization tools for manufacturing operations, starting in corrugated: find the money, investigate a shift, fill the truck, read the market, and schedule a corrugator end to end.">
+<link rel="stylesheet" href="../../fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top">Talk to my <span>machine</span></a>
+    <nav class="links">
+      <a href="#machines">Machines</a>
+      <a href="#how">How it works</a>
+      <a href="#research">Research</a>
+      <a href="#about">About</a>
+    </nav>
+    <a class="btn primary" href="https://shift.talktomymachine.ai" target="_blank" rel="noopener">Try the data agent ↗</a>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <p class="mono eyebrow">Manufacturing operations · Optimization · Practical AI</p>
+    <h1>Practical AI for manufacturing operations.</h1>
+    <p class="lead">Working tools for the decisions a plant makes every day: where the money leaks, why a shift went bad, how full the truck is, what the market is doing, and what to run next. It starts in corrugated, where I know the machine.</p>
+    <div class="ctas">
+      <a class="btn primary" href="#machines">See the machines ↓</a>
+      <a class="btn" href="#about">About Jason</a>
+    </div>
+    <p class="mono honest">Built on synthetic and public data · every number traceable · no plant results claimed</p>
+    <div class="line" aria-hidden="true">
+      <div>Unwind</div><div>Single facer</div><div>Bridge</div><div>Double backer</div><div>Slit + score</div><div>Knife</div><div>Stack</div>
+    </div>
+  </div>
+</section>
+
+<section style="padding:0;border-bottom:0">
+  <div class="outcomes">
+    <div><b>Find the money</b><span>Losses ranked in dollars a year, and which ones a supervisor controls.</span></div>
+    <div><b>Schedule faster</b><span>A full corrugator schedule from an order pool, with the reasons shown.</span></div>
+    <div><b>Fill the truck</b><span>More product on every 53-foot trailer, inside weight and stacking limits.</span></div>
+    <div><b>Make data answer</b><span>Ask a question in plain words, and get the figure with the query behind it.</span></div>
+  </div>
+</section>
+
+<section id="machines">
+  <div class="wrap">
+    <p class="mono kicker">The machines</p>
+    <h2>One engine. Four assessments. More on the way.</h2>
+    <p class="intro">Each machine answers one operating question, computes its numbers in code, and shows where every answer came from. Each will get its own address as it goes live.</p>
+
+    <div class="feature">
+      <div class="body">
+        <span class="badge private" style="color:var(--accent-dk);border-color:var(--accent-dk)">Private preview</span>
+        <p class="mono" style="margin-top:14px;color:var(--accent-dk)">schedule.talktomymachine.ai</p>
+        <h3>The scheduling engine</h3>
+        <p>An autonomous scheduler for a corrugator: from an open order pool to a released schedule the machine can run, with the reasons each choice won.</p>
+        <ul>
+          <li>Deterministic solvers decide what is feasible: knives, scores, trim, one grade per setup.</li>
+          <li>Learning agents choose only among approved plans, and learn from what actually ran.</li>
+          <li>Builds the machine's download records, and compares plan against actual.</li>
+          <li>Starts in shadow mode: it schedules beside yours and releases nothing.</li>
+        </ul>
+        <div class="ctas">
+          <a class="btn" href="https://justfetz.github.io/posts/corrugator-search-space.html" target="_blank" rel="noopener">How it searches ↗</a>
+          <a class="btn" href="https://justfetz.github.io/posts/one-problem.html" target="_blank" rel="noopener">Why it's one problem ↗</a>
+        </div>
+      </div>
+      <div class="side">
+        <p class="k">What it decides</p>
+        <p>Which orders run together · web width and outs · knife and score positions · sequence across grades and flutes · when to release</p>
+        <p class="k" style="margin-top:18px">What it never does</p>
+        <p>Invent a feasible plan · write to a machine without authority · hide why it chose</p>
+        <p class="k" style="margin-top:18px">Status</p>
+        <p>Running on a synthetic twin in advisory mode. A hosted demo is in progress.</p>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <span class="badge live">Live</span>
+        <span class="addr">money.talktomymachine.ai</span>
+        <h3>Where is the money</h3>
+        <p class="q">Which losses cost the most, and which can you control?</p>
+        <p>Side trim, downtime, waste and setups priced in dollars a year at named, adjustable rates, and ranked so a supervisor knows where to start.</p>
+        <div class="go">
+          <a class="btn primary" href="https://shift.talktomymachine.ai/corr/1/day/2026-09-14?measure=money&amp;window=month" target="_blank" rel="noopener">See the money ↗</a>
+          <a class="btn" href="https://justfetz.github.io/posts/corrugator-dashboard.html" target="_blank" rel="noopener">Read the post ↗</a>
+        </div>
+      </div>
+      <div class="card">
+        <span class="badge live">Live</span>
+        <span class="addr">shift.talktomymachine.ai</span>
+        <h3>Shift investigator</h3>
+        <p class="q">Why was that shift bad?</p>
+        <p>A data agent over a synthetic corrugator record. It answers in tens of milliseconds, every bold figure cites its row, and the test set behind each answer is public.</p>
+        <div class="go"><a class="btn primary" href="https://shift.talktomymachine.ai" target="_blank" rel="noopener">Ask a question ↗</a></div>
+      </div>
+      <div class="card">
+        <span class="badge live">Live</span>
+        <span class="addr">paper.talktomymachine.ai</span>
+        <h3>The paper network</h3>
+        <p class="q">Who could ship to whom, and what happens if a mill goes down?</p>
+        <p>Market intelligence for containerboard: mills from public filings, box demand from public data, freight from distance and diesel, solved as a minimum-cost flow on a map.</p>
+        <div class="go">
+          <a class="btn primary" href="https://justfetz.github.io/the-paper-network/" target="_blank" rel="noopener">Open the map ↗</a>
+          <a class="btn" href="https://justfetz.github.io/posts/the-paper-network.html" target="_blank" rel="noopener">Read the post ↗</a>
+        </div>
+      </div>
+      <div class="card">
+        <span class="badge demo">Demo</span>
+        <span class="addr">truck.talktomymachine.ai</span>
+        <h3>Truck cubing</h3>
+        <p class="q">Are you shipping too much empty space?</p>
+        <p>Loads the most product onto a 53-foot trailer in 3D, within weight and stacking limits, and shows the fill you are leaving on the table.</p>
+        <div class="go">
+          <a class="btn primary" href="https://justfetz.github.io/posts/truck-cubing-3d.html" target="_blank" rel="noopener">See it in 3D ↗</a>
+        </div>
+      </div>
+      <div class="card">
+        <span class="badge plan">Planned</span>
+        <span class="addr">maintenance.talktomymachine.ai</span>
+        <h3>Ask the manual</h3>
+        <p class="q">What does the manual say about this fault?</p>
+        <p>An assistant over a corrugator manual that answers troubleshooting questions with the page it came from, and says so when the manual doesn't cover it.</p>
+        <div class="go"><span class="mono" style="color:var(--soft)">In design</span></div>
+      </div>
+      <div class="card">
+        <span class="badge plan">Planned</span>
+        <span class="addr">forecast.talktomymachine.ai</span>
+        <h3>Demand forecast</h3>
+        <p class="q">What will customers order next month, and how sure are we?</p>
+        <p>A forecast with honest uncertainty, built from order history and public demand signals, that feeds the scheduler and the truck plan.</p>
+        <div class="go"><span class="mono" style="color:var(--soft)">In design</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <p class="mono kicker">How it works</p>
+    <h2>Maths decides. AI explains. You decide.</h2>
+    <div class="steps">
+      <div><b>Your data</b><span>Orders, machine records, downtime and costs, as you already keep them.</span></div>
+      <div><b>Maths finds what's feasible</b><span>Optimization solvers respect the machine's real limits. Nothing infeasible gets through.</span></div>
+      <div><b>AI explains</b><span>Language models read the results and explain them. They never make up a number.</span></div>
+      <div><b>You decide</b><span>You choose how much authority it gets, and can take it back.</span></div>
+    </div>
+    <p class="shadow">Every machine starts in shadow mode. It works beside your people on your history and earns trust only when it beats your plan, or explains why yours won, on the same yardstick.</p>
+  </div>
+</section>
+
+<section id="research">
+  <div class="wrap">
+    <p class="mono kicker">Research</p>
+    <h2>What the science says, in plant language.</h2>
+    <p class="intro">Short notes that summarize published work in plain words, each with its sources, plus the build notes behind the machines.</p>
+    <div class="notes">
+      <a class="note" href="research/bond.html">
+        <span class="mono">Research note</span>
+        <div><h3>Why bond fails at speed, and what the research says to check first</h3><p>Moisture outranks heat. What three IPST and Institute of Paper Chemistry studies measured.</p></div>
+        <span class="arrow">Read →</span>
+      </a>
+      <a class="note" href="https://justfetz.github.io/posts/corrugator-dashboard.html" target="_blank" rel="noopener">
+        <span class="mono">Build note</span>
+        <div><h3>Where the money hides in a corrugator's numbers</h3><p>Losses priced in dollars, controllable versus schedule-driven.</p></div>
+        <span class="arrow">Read ↗</span>
+      </a>
+      <a class="note" href="https://justfetz.github.io/posts/truck-cubing-3d.html" target="_blank" rel="noopener">
+        <span class="mono">Build note</span>
+        <div><h3>Are you shipping too much empty space?</h3><p>Loading the most MSF onto a 53-foot trailer.</p></div>
+        <span class="arrow">Read ↗</span>
+      </a>
+      <a class="note" href="https://justfetz.github.io/posts/corrugator-shift-investigator.html" target="_blank" rel="noopener">
+        <span class="mono">Build note</span>
+        <div><h3>An agent that investigates a bad shift, and isn't allowed to do arithmetic</h3><p>How the data agent keeps every number grounded.</p></div>
+        <span class="arrow">Read ↗</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap about">
+    <div>
+      <p class="mono kicker">About</p>
+      <h2>Jason Fetzer</h2>
+    </div>
+    <div>
+      <p>I build AI and optimization tools for manufacturing operations. My work sits where corrugated and paper operations meet operations research, data engineering and AI, and every machine on this page is my own work.</p>
+      <p>The rule across all of it: the maths owns the numbers, the AI explains them, and the people running the plant keep the authority.</p>
+      <div class="ctas" style="margin-top:20px">
+        <a class="btn primary" href="https://www.linkedin.com/in/jasonmfetzer/" target="_blank" rel="noopener">LinkedIn ↗</a>
+        <a class="btn" href="https://github.com/justfetz" target="_blank" rel="noopener">GitHub ↗</a>
+        <a class="btn" href="https://justfetz.github.io/" target="_blank" rel="noopener">Blog ↗</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Talk to My Machine · talktomymachine.com</span>
+    <span>Synthetic and public data only. No plant results are claimed.</span>
+  </div>
+</footer>
+
+</body>
+</html>
