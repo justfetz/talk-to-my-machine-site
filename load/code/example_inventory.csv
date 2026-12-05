@@ -1,0 +1,9 @@
+sku,label,length_in,width_in,height_in,sheets,lb_per_msf,pallet_lb,turnable,base_ok,top_ok,available
+A,C-flute 48x40,48,40,53,300,125,45,1,1,1,16
+B,BC double wall 48x48,48,48,55,180,210,45,1,1,1,12
+C,C-flute large sheet 60x48,60,48,58,330,125,45,1,1,1,12
+D,B-flute 54x44,54,44,50,360,110,45,1,1,1,12
+E,E-flute small 40x32,40,32,40,560,95,45,1,1,1,18
+F,Heavy double wall 50x40,50,40,53,170,320,45,1,1,0,10
+G,C-flute tall 52x46,52,46,63,360,125,45,1,1,1,8
+H,Printed die-cut 44x36,44,36,43,240,130,45,1,0,1,10

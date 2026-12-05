@@ -106,3 +106,17 @@ th{font:500 11.5px var(--fm);letter-spacing:.06em;text-transform:uppercase;color
 .machine-row,.offer,.pub{grid-template-columns:1fr;gap:6px}.machine-row .btn{justify-self:start;margin-top:6px}.bridge{flex-direction:column;align-items:flex-start}.section{padding:48px 0}.hero{padding-top:34px}.card,.door{padding:20px}.brand{font-size:19px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 
+/* research note with code, maths and language tabs (load/) */
+article.paper h3{font-size:23px;margin:28px 0 10px}
+article.paper pre{margin:10px 0 18px;padding:14px 16px;background:var(--dark2);color:var(--onDark);border-radius:3px;overflow-x:auto;font:400 13px/1.55 var(--fm);tab-size:4}
+article.paper pre.math{background:var(--light);color:var(--ink);border:1px solid var(--rule)}
+article.paper code{font-family:var(--fm);font-size:.9em}article.paper pre code{font-size:inherit}
+article.paper .tbl table{font-size:14px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}td.num{white-space:nowrap}
+.tabs{margin:14px 0 22px}
+.tablist{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1.5px solid var(--ink)}
+.tablist [role=tab]{min-height:44px;padding:8px 18px;border:1.5px solid var(--rule);border-bottom:0;border-radius:3px 3px 0 0;background:transparent;font:600 15px var(--fb);color:var(--muted);cursor:pointer}
+.tablist [role=tab][aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--light)}
+.tabpanel{padding-top:14px}.tabpanel .note{margin-bottom:10px}
+.tabs:not(.js) .tablist,.tabs.js .tabhead{display:none}
+@media(max-width:620px){article.paper pre{font-size:12px;padding:12px}article.paper .figure{padding:12px}}
