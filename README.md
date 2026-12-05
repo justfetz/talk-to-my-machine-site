@@ -4,7 +4,7 @@ Public landing page for `Talk to My Machine`, served at https://talktomymachine.
 
 ## What is here
 
-- `index.html`: the home page. `scheduler/`, `evaluations/` and `research/` hold the flagship scheduler page, the evaluation program and the research hub (`research/bond.html` is the first full note).
+- `index.html`: the home page. `scheduler/`, `evaluations/` and `research/` hold the flagship scheduler page, the evaluation program and the research hub (`research/bond.html` is the first full note). `load/` is a computational note on loading a trailer for the most MSF; its numbers, tables and figures are written by `load/code/python/build_page.py` from the code in `load/code/`, so edit the code and rebuild rather than editing those parts of the page.
 - `site.css`, `fonts.css`, `fonts/`: one stylesheet and self-hosted fonts (Barlow, Barlow Condensed, IBM Plex Mono, SIL OFL). There is no build step and no third-party requests.
 - `CNAME` for talktomymachine.com, `.nojekyll`, `robots.txt` (with `/archive/` disallowed) and `sitemap.xml`.
 - `archive/v2/` and `archive/v3/`: earlier versions, marked noindex, kept for rollback.

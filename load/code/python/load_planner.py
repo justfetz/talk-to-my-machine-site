@@ -35,7 +35,7 @@ class Trailer:
     height: int  # door height: the tallest stack that can be loaded, in
     payload: int  # payload limit, lb
     zones: int = 2  # balance extension: equal floor zones
-    max_zone_share_pct: int = 55  # balance extension: heaviest share any zone may carry
+    max_zone_share_pct: int = 52  # balance extension: heaviest share any zone may carry
     kingpin: int = 36  # axle illustration: kingpin distance from the nose, in
     tandem: int = 570  # axle illustration: trailer tandem centre from the nose, in
 

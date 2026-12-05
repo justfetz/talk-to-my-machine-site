@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How many MSF fit on a truck? · Talk to My Machine research</title>
+<meta name="description" content="Loading a two-level 53-foot trailer for the most MSF: row patterns, an integer program in OR-Tools CP-SAT, a greedy baseline and a balance rule, with code in Python, Java and C#.">
+
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap nav">
+  <a class="brand" href="../index.html">Talk to My Machine<small>Industrial AI · research &amp; engineering</small></a>
+  <button class="menu" type="button" aria-expanded="false" aria-controls="navigation">Menu</button>
+  <nav class="nav-links" id="navigation" aria-label="Primary">
+    <a href="../research/index.html" aria-current="page">Research</a>
+    <a href="../evaluations/index.html">Evaluations</a>
+    <a href="../scheduler/index.html">Scheduler</a>
+    <a href="../index.html#machines">Machines</a>
+    <a href="../index.html#work">Work with us</a>
+    <a href="../index.html#about">About</a>
+  </nav>
+</div></header>
+<main id="main">
+<section class="section" style="border-top:0;padding-top:0"><div class="wrap"><article class="paper">
+  <p class="meta">Computational note · operations research · logistics · December 2026</p>
+  <h1>How many MSF fit on a truck?</h1>
+
+  <p><strong>Plan the trailer the way a corrugator plans its web: in patterns.</strong> Stand at the door of a loaded 53-foot trailer and you see rows: two or three units side by side across the width, some stacked two high. Each kind of row is a <em>pattern</em>, just as a set of orders across the web is a pattern on the slitter. List every legal row, then let an integer program choose how many of each to load. On the synthetic example below, that puts <b><!--g:opt_msf-->304.1<!--/g--> MSF</b> on the truck where a careful greedy rule gets <!--g:greedy_msf-->276.6<!--/g-->: <!--g:gain_msf-->27.5<!--/g--> MSF (<!--g:gain_pct-->9.9%<!--/g-->) more board for the same freight, and the solver proves that no plan built from these rows does better.</p>
+
+  <div class="callout"><b>The example is synthetic.</b> The trailer, the units and the dock are invented, and every value is an assumption, labelled as one. None is a plant's data, a carrier's specification or a legal limit. Every number on this page was written by running the Python code below; none was typed by hand.</div>
+
+  <h2>The question, and why it pays</h2>
+  <p>A shipping planner has finished units on the dock and an empty trailer at the door. The units are bundles of sheets or flat boxes on pallets, in different footprints and heights. Which units go on, where, which way round, and which ride on top of which?</p>
+  <p>When a truck is paid for by the load, every inch of floor and every pound of payload left empty is freight paid for air. A corrugated plant sells board by the thousand square feet, so the useful objective is MSF on the truck, not units or pounds, and the objective changes the answer:</p>
+  <ul>
+    <li><strong>Maximize units</strong> and you favour small, short units, and leave headroom empty.</li>
+    <li><strong>Maximize weight</strong> and you favour heavy double wall, which spends payload on board with little area.</li>
+    <li><strong>Maximize MSF</strong> and you have to make the real trade: tall, dense single wall where it fits, stacked two high where the door and the stacking rules allow.</li>
+  </ul>
+
+  <h2>The trailer and the units, as named parameters</h2>
+  <p>Every limit is a named number, so a planner can swap in their own. All the values below are assumptions for the example. Measure your own trailers, because inside dimensions vary from one trailer to the next. The payload limit depends on the tractor, the trailer and the roads, and this note doesn't state one.</p>
+  <!--gen:trailer--><div class="tbl"><table><thead><tr><th>Parameter</th><th>Symbol</th><th>Example value (assumed)</th><th>What it limits</th></tr></thead><tbody><tr><td>Inside length</td><td><i>L</i></td><td>630 in</td><td>Rows stand front to back; their depths must add up to no more than this</td></tr><tr><td>Usable width</td><td><i>W</i></td><td>100 in</td><td>The narrower of the inside width and the door opening; a row's columns must fit across it</td></tr><tr><td>Door height</td><td><i>H</i></td><td>108 in</td><td>A unit, or a two-high stack, must pass the door</td></tr><tr><td>Payload limit</td><td><i>P</i></td><td>44,000 lb</td><td>The load's total weight</td></tr><tr><td>Balance zones</td><td><i>Z</i></td><td>2</td><td>Extension only: the floor is split into equal zones</td></tr><tr><td>Zone share cap</td><td><i>s</i></td><td>52%</td><td>Extension only: no zone may carry more than this share of the weight</td></tr><tr><td>Kingpin, tandem</td><td></td><td>36 in, 570 in from the nose</td><td>Axle illustration only</td></tr></tbody></table></div><!--/gen:trailer-->
+  <p>The units, one row per SKU, are <!--g:n_skus-->8<!--/g--> invented items with <!--g:n_dock-->98<!--/g--> units on the dock. That's more than one truck can take, so the plan has to choose. A unit's footprint is its sheet size; its board area is sheets × sheet area, and its weight is that area at an assumed board weight per MSF, plus a pallet. The board weights are made up for the example, not measured grades.</p>
+  <!--gen:skus--><div class="tbl"><table><thead><tr><th>SKU</th><th>Synthetic description</th><th>Footprint, in (along × across)</th><th class="num">Height, in</th><th class="num">Sheets</th><th class="num">MSF per unit</th><th class="num">lb per unit</th><th>May turn</th><th>May carry a unit</th><th>May ride on top</th><th class="num">On dock</th></tr></thead><tbody><tr><td><b>A</b></td><td>C-flute 48x40</td><td>48 × 40</td><td class="num">53</td><td class="num">300</td><td class="num">4.0</td><td class="num">545</td><td>yes</td><td>yes</td><td>yes</td><td class="num">16</td></tr><tr><td><b>B</b></td><td>BC double wall 48x48</td><td>48 × 48</td><td class="num">55</td><td class="num">180</td><td class="num">2.9</td><td class="num">649</td><td>yes</td><td>yes</td><td>yes</td><td class="num">12</td></tr><tr><td><b>C</b></td><td>C-flute large sheet 60x48</td><td>60 × 48</td><td class="num">58</td><td class="num">330</td><td class="num">6.6</td><td class="num">870</td><td>yes</td><td>yes</td><td>yes</td><td class="num">12</td></tr><tr><td><b>D</b></td><td>B-flute 54x44</td><td>54 × 44</td><td class="num">50</td><td class="num">360</td><td class="num">5.9</td><td class="num">698</td><td>yes</td><td>yes</td><td>yes</td><td class="num">12</td></tr><tr><td><b>E</b></td><td>E-flute small 40x32</td><td>40 × 32</td><td class="num">40</td><td class="num">560</td><td class="num">5.0</td><td class="num">517</td><td>yes</td><td>yes</td><td>yes</td><td class="num">18</td></tr><tr><td><b>F</b></td><td>Heavy double wall 50x40</td><td>50 × 40</td><td class="num">53</td><td class="num">170</td><td class="num">2.4</td><td class="num">800</td><td>yes</td><td>yes</td><td>no</td><td class="num">10</td></tr><tr><td><b>G</b></td><td>C-flute tall 52x46</td><td>52 × 46</td><td class="num">63</td><td class="num">360</td><td class="num">6.0</td><td class="num">792</td><td>yes</td><td>yes</td><td>yes</td><td class="num">8</td></tr><tr><td><b>H</b></td><td>Printed die-cut 44x36</td><td>44 × 36</td><td class="num">43</td><td class="num">240</td><td class="num">2.6</td><td class="num">388</td><td>yes</td><td>no</td><td>yes</td><td class="num">10</td></tr></tbody></table></div><!--/gen:skus-->
+  <p>Four rules decide whether one unit may ride on another. The first is geometry. The other three are this model's assumptions, which a plant would replace with its own rules:</p>
+  <ol>
+    <li>The two heights together fit under the door height <i>H</i>.</li>
+    <li>The base may carry a unit and the top may ride on one. These are the two flags in the table: the printed die-cut H carries nothing, and the heavy double wall F only ever rides at the bottom.</li>
+    <li>The top is no heavier than the base.</li>
+    <li>The top sits inside the base's footprint, turned if that helps, with no overhang.</li>
+  </ol>
+
+  <h2>Patterns: the same idea as cutting stock</h2>
+  <p>On a corrugator, trim is planned in patterns. A pattern is a set of order widths that fit across the web, and the schedule chooses how many lineal feet of each pattern to run. A trailer works the same way: a pattern is a set of units that fit across the trailer, and the plan chooses how many rows of each pattern to load, front to back.</p>
+  <ul>
+    <li>A <strong>column</strong> is one unit standing on the floor, facing one way, alone or with a second unit on top. It takes the floor unit's width across the trailer and the floor unit's length along it.</li>
+    <li>A <strong>row pattern</strong> is a set of columns standing side by side. Their widths add up to no more than <i>W</i>, and the row is as deep as its deepest column.</li>
+  </ul>
+  <h3>How the patterns are listed</h3>
+  <ol>
+    <li><strong>Columns.</strong> Take every SKU as the floor unit, each way it may face, and try it alone and with every SKU on top. The stacking rules remove the illegal ones.</li>
+    <li><strong>Rows.</strong> Add columns one at a time while width remains. Columns are taken in a fixed order, never going back to an earlier one, so each set of columns is built once rather than once for every left-to-right arrangement. This is <em>symmetry breaking</em>: the load is the same whether the stack of A is on the left or the right, so there's no reason to list both.</li>
+    <li><strong>Dominance.</strong> Two rows that carry exactly the same units are interchangeable except for depth, so keep only the shallowest.</li>
+  </ol>
+  <p>Here is how the example's choices shrink at each step:</p>
+  <!--gen:census--><div class="tbl"><table><thead><tr><th>Stage</th><th class="num">Count</th></tr></thead><tbody><tr><td>Column choices: each floor unit, each orientation, with nothing on top or with each unit in each orientation</td><td class="num">272</td></tr><tr><td>…the same as another orientation (a square unit turned, or a top that fits either way)</td><td class="num">−71</td></tr><tr><td>…too tall for the door</td><td class="num">−57</td></tr><tr><td>…a unit's flags forbid the stack</td><td class="num">−44</td></tr><tr><td>…the top unit is heavier than the base</td><td class="num">−30</td></tr><tr><td>…the top unit overhangs the base</td><td class="num">−20</td></tr><tr><td><b>Legal columns</b></td><td class="num"><b>50</b></td></tr><tr><td>Rows of columns that fit the width, counting every left-to-right order</td><td class="num">2,042</td></tr><tr><td>The same rows as sets, order across the width ignored</td><td class="num">1,062</td></tr><tr><td><b>Row patterns kept</b>: one per mix of units, the shallowest</td><td class="num"><b>287</b></td></tr></tbody></table></div><!--/gen:census-->
+  <p>Two details matter for the maths. First, area and weight add up unit by unit. One row can replace another in every possible plan only if it uses no more of any SKU, no more weight and no more depth, and still carries at least as much board. With every unit's area positive, that happens only when the two rows carry exactly the same units. So "same units, less depth" is the only dominance rule there is.</p>
+  <p>Second, unlike classic cutting stock, rows that leave width empty can't be thrown away. In cutting stock with demands to meet, you can keep only "full" patterns, because an extra piece is just overproduction. Here, filling a row's spare width may need a unit the dock no longer has, or weight the truck can't take, so a part-empty row can be the best last row.</p>
+  <figure class="figure" style="margin:22px 0"><!--gen:fig_patterns--><svg viewBox="0 0 550 402" role="img" aria-labelledby="figpt"><title id="figpt">Row patterns chosen by the integer program and by the greedy rule, seen from the trailer door, drawn to scale</title><g font-family="IBM Plex Mono, monospace" font-size="11" fill="#5f5038"><text x="6" y="13.0" font-weight="500" fill="#2b2013">INTEGER PROGRAM</text><rect x="6.0" y="22.0" width="115.0" height="124.2" fill="none" stroke="#6a573f" stroke-dasharray="3 3"/><rect x="6.0" y="85.2" width="46.0" height="60.9" fill="#d9b48a" stroke="#6a573f"/><text x="29.0" y="119.7" text-anchor="middle" fill="#2b2013">A</text><rect x="6.0" y="24.3" width="46.0" height="60.9" fill="#d9b48a" stroke="#6a573f"/><text x="29.0" y="58.8" text-anchor="middle" fill="#2b2013">A</text><rect x="52.0" y="79.5" width="69.0" height="66.7" fill="#c98f63" stroke="#6a573f"/><text x="86.5" y="116.8" text-anchor="middle" fill="#2b2013">C↻</text><rect x="52.0" y="22.0" width="62.1" height="57.5" fill="#e4cfa3" stroke="#6a573f"/><text x="83.0" y="54.8" text-anchor="middle" fill="#2b2013">D</text><path d="M6.0 146.2 h115.0" stroke="#2b2013" stroke-width="1.5"/><text x="6.0" y="161.2" fill="#2b2013">Pattern 35 ×8</text><text x="6.0" y="175.2">48 in · 20.5 MSF</text><rect x="147.0" y="22.0" width="115.0" height="124.2" fill="none" stroke="#6a573f" stroke-dasharray="3 3"/><rect x="147.0" y="79.5" width="55.2" height="66.7" fill="#c98f63" stroke="#6a573f"/><text x="174.6" y="116.8" text-anchor="middle" fill="#2b2013">C</text><rect x="147.0" y="22.0" width="50.6" height="57.5" fill="#e4cfa3" stroke="#6a573f"/><text x="172.3" y="54.8" text-anchor="middle" fill="#2b2013">D</text><rect x="202.2" y="79.5" width="55.2" height="66.7" fill="#c98f63" stroke="#6a573f"/><text x="229.8" y="116.8" text-anchor="middle" fill="#2b2013">C</text><rect x="202.2" y="22.0" width="50.6" height="57.5" fill="#e4cfa3" stroke="#6a573f"/><text x="227.5" y="54.8" text-anchor="middle" fill="#2b2013">D</text><path d="M147.0 146.2 h115.0" stroke="#2b2013" stroke-width="1.5"/><text x="147.0" y="161.2" fill="#2b2013">Pattern 157 ×2</text><text x="147.0" y="175.2">60 in · 25.1 MSF</text><rect x="288.0" y="22.0" width="115.0" height="124.2" fill="none" stroke="#6a573f" stroke-dasharray="3 3"/><rect x="288.0" y="100.2" width="36.8" height="46.0" fill="#9fb8b5" stroke="#6a573f"/><text x="306.4" y="127.2" text-anchor="middle" fill="#2b2013">E</text><rect x="288.0" y="54.2" width="36.8" height="46.0" fill="#9fb8b5" stroke="#6a573f"/><text x="306.4" y="81.2" text-anchor="middle" fill="#2b2013">E</text><rect x="324.8" y="100.2" width="36.8" height="46.0" fill="#9fb8b5" stroke="#6a573f"/><text x="343.2" y="127.2" text-anchor="middle" fill="#2b2013">E</text><rect x="324.8" y="54.2" width="36.8" height="46.0" fill="#9fb8b5" stroke="#6a573f"/><text x="343.2" y="81.2" text-anchor="middle" fill="#2b2013">E</text><rect x="361.6" y="100.2" width="36.8" height="46.0" fill="#9fb8b5" stroke="#6a573f"/><text x="380.0" y="127.2" text-anchor="middle" fill="#2b2013">E</text><rect x="361.6" y="54.2" width="36.8" height="46.0" fill="#9fb8b5" stroke="#6a573f"/><text x="380.0" y="81.2" text-anchor="middle" fill="#2b2013">E</text><path d="M288.0 146.2 h115.0" stroke="#2b2013" stroke-width="1.5"/><text x="288.0" y="161.2" fill="#2b2013">Pattern 248 ×3</text><text x="288.0" y="175.2">40 in · 29.9 MSF</text><text x="6" y="203.2" font-weight="500" fill="#2b2013">GREEDY</text><rect x="6.0" y="212.2" width="115.0" height="124.2" fill="none" stroke="#6a573f" stroke-dasharray="3 3"/><rect x="6.0" y="275.4" width="55.2" height="60.9" fill="#d9b48a" stroke="#6a573f"/><text x="33.6" y="309.9" text-anchor="middle" fill="#2b2013">A↻</text><rect x="6.0" y="214.5" width="55.2" height="60.9" fill="#d9b48a" stroke="#6a573f"/><text x="33.6" y="249.0" text-anchor="middle" fill="#2b2013">A</text><rect x="61.2" y="275.4" width="55.2" height="60.9" fill="#d9b48a" stroke="#6a573f"/><text x="88.8" y="309.9" text-anchor="middle" fill="#2b2013">A↻</text><rect x="61.2" y="214.5" width="55.2" height="60.9" fill="#d9b48a" stroke="#6a573f"/><text x="88.8" y="249.0" text-anchor="middle" fill="#2b2013">A</text><path d="M6.0 336.4 h115.0" stroke="#2b2013" stroke-width="1.5"/><text x="6.0" y="351.4" fill="#2b2013">Pattern 28 ×4</text><text x="6.0" y="365.4">40 in · 16.0 MSF</text><rect x="147.0" y="212.2" width="115.0" height="124.2" fill="none" stroke="#6a573f" stroke-dasharray="3 3"/><rect x="147.0" y="278.9" width="50.6" height="57.5" fill="#e4cfa3" stroke="#6a573f"/><text x="172.3" y="311.6" text-anchor="middle" fill="#2b2013">D</text><rect x="147.0" y="221.4" width="50.6" height="57.5" fill="#e4cfa3" stroke="#6a573f"/><text x="172.3" y="254.1" text-anchor="middle" fill="#2b2013">D</text><rect x="197.6" y="278.9" width="50.6" height="57.5" fill="#e4cfa3" stroke="#6a573f"/><text x="222.9" y="311.6" text-anchor="middle" fill="#2b2013">D</text><rect x="197.6" y="221.4" width="50.6" height="57.5" fill="#e4cfa3" stroke="#6a573f"/><text x="222.9" y="254.1" text-anchor="middle" fill="#2b2013">D</text><path d="M147.0 336.4 h115.0" stroke="#2b2013" stroke-width="1.5"/><text x="147.0" y="351.4" fill="#2b2013">Pattern 211 ×3</text><text x="147.0" y="365.4">54 in · 23.8 MSF</text><rect x="288.0" y="212.2" width="115.0" height="124.2" fill="none" stroke="#6a573f" stroke-dasharray="3 3"/><rect x="288.0" y="290.4" width="36.8" height="46.0" fill="#9fb8b5" stroke="#6a573f"/><text x="306.4" y="317.4" text-anchor="middle" fill="#2b2013">E</text><rect x="288.0" y="244.4" width="36.8" height="46.0" fill="#9fb8b5" stroke="#6a573f"/><text x="306.4" y="271.4" text-anchor="middle" fill="#2b2013">E</text><rect x="324.8" y="290.4" width="36.8" height="46.0" fill="#9fb8b5" stroke="#6a573f"/><text x="343.2" y="317.4" text-anchor="middle" fill="#2b2013">E</text><rect x="324.8" y="244.4" width="36.8" height="46.0" fill="#9fb8b5" stroke="#6a573f"/><text x="343.2" y="271.4" text-anchor="middle" fill="#2b2013">E</text><rect x="361.6" y="290.4" width="36.8" height="46.0" fill="#9fb8b5" stroke="#6a573f"/><text x="380.0" y="317.4" text-anchor="middle" fill="#2b2013">E</text><rect x="361.6" y="244.4" width="36.8" height="46.0" fill="#9fb8b5" stroke="#6a573f"/><text x="380.0" y="271.4" text-anchor="middle" fill="#2b2013">E</text><path d="M288.0 336.4 h115.0" stroke="#2b2013" stroke-width="1.5"/><text x="288.0" y="351.4" fill="#2b2013">Pattern 248 ×3</text><text x="288.0" y="365.4">40 in · 29.9 MSF</text><rect x="429.0" y="212.2" width="115.0" height="124.2" fill="none" stroke="#6a573f" stroke-dasharray="3 3"/><rect x="429.0" y="263.9" width="52.9" height="72.4" fill="#d6a36b" stroke="#6a573f"/><text x="455.4" y="304.2" text-anchor="middle" fill="#2b2013">G</text><rect x="429.0" y="214.5" width="41.4" height="49.4" fill="#d2a6a0" stroke="#6a573f"/><text x="449.7" y="243.2" text-anchor="middle" fill="#2b2013">H</text><rect x="481.9" y="263.9" width="52.9" height="72.4" fill="#d6a36b" stroke="#6a573f"/><text x="508.3" y="304.2" text-anchor="middle" fill="#2b2013">G</text><rect x="481.9" y="214.5" width="41.4" height="49.4" fill="#d2a6a0" stroke="#6a573f"/><text x="502.6" y="243.2" text-anchor="middle" fill="#2b2013">H</text><path d="M429.0 336.4 h115.0" stroke="#2b2013" stroke-width="1.5"/><text x="429.0" y="351.4" fill="#2b2013">Pattern 283 ×3</text><text x="429.0" y="365.4">52 in · 17.2 MSF</text><text x="6" y="396" font-size="9.5">FIG. 01 · ROWS FROM THE DOOR · TO SCALE · FROM THE CODE</text></g></svg><!--/gen:fig_patterns--><figcaption class="figcaption">The rows each plan chose, seen from the door and drawn to scale inside the assumed door opening. A letter is a SKU; ↻ marks a floor unit turned 90°. "×8" means eight rows of that pattern stand one behind another.</figcaption></figure>
+
+  <h2>The integer program</h2>
+  <p>In words: choose a whole number of rows of each pattern so the truck carries as many square feet as possible. The rows must fit the floor, the load must fit the payload, and no SKU can be loaded more times than it's on the dock.</p>
+<pre class="math">Data     p = 1 … N   the row patterns kept above
+         dₚ           depth of one row of pattern p, in
+         wₚ           weight of one row of p, lb
+         mₚ           square feet in one row of p
+         aₛₚ          units of SKU s in one row of p
+         L, P         floor length, payload limit
+         nₛ           units of SKU s on the dock
+
+Choose   xₚ           rows of pattern p: 0, 1, 2, …
+
+maximize     Σₚ mₚ xₚ
+subject to   Σₚ dₚ xₚ  ≤  L                    the rows fit the floor
+             Σₚ wₚ xₚ  ≤  P                    the load fits the payload
+             Σₚ aₛₚ xₚ ≤  nₛ    for each SKU s   no more units than the dock holds
+             xₚ whole numbers ≥ 0</pre>
+  <p>Σₚ means "add up over every pattern p". The objective line adds up the square feet of every row loaded. Each constraint line adds up what the rows use (floor inches, pounds, units of one SKU) and caps it.</p>
+  <p>This is a knapsack with several capacities. The patterns are the items, and the capacities are the floor length, the payload and each SKU's count. It's small: one variable per pattern (<!--g:n_patterns-->287<!--/g--> here) and <!--g:n_constraints-->10<!--/g--> constraints. Each variable also gets an upper bound: no more rows than fit the floor, or than the scarcest of its SKUs allows. Two things keep it exact:</p>
+  <ul>
+    <li><strong>Whole numbers.</strong> Half a row can't be loaded. A linear program would allow fractions and promise more than any truck can carry. Integer variables make the answer loadable.</li>
+    <li><strong>Integer data.</strong> Inches, pounds and square feet are all integers, which suits CP-SAT, the OR-Tools solver used here, since its documentation says it works on integers only. The arithmetic is exact, and the Python, Java and C# versions can agree digit for digit.</li>
+  </ul>
+  <p>CP-SAT returns a load and a proven upper bound on what any plan could load. When the two are equal, the load is optimal: no plan built from these rows does better. That proof is what separates the integer program from a good guess.</p>
+  <p>With several trucks to fill from one dock, the question becomes cutting stock proper: the fewest trucks that ship everything. Listing every pattern up front then stops scaling. The standard method generates patterns as they are needed, priced by the linear relaxation's dual values, which is called column generation. It isn't built here.</p>
+
+  <h2>A greedy baseline, and why the integer program beats it</h2>
+  <p>The greedy rule is what a careful planner does by hand. Rank every row by square feet per inch of floor. Load the densest row as many times as it fits, then the next densest, until nothing else fits. It's the textbook rule for a knapsack: exactly optimal when there is one limit and items can be cut into pieces, but with whole rows and several limits it has no guarantee at all.</p>
+  <p>On the example, the densest row is pattern <!--g:first_pattern-->248<!--/g--> (<!--g:first_text-->E on E ×3<!--/g-->), at <!--g:first_density-->747<!--/g--> sq ft per inch, and greedy loads it until the E units run out. Its next choice, D stacked on D, is dense on its own too. But D is also the biggest unit that can stand on C, the SKU with the most board per unit (<!--g:C_msf-->6.6<!--/g--> MSF), within the door height. Once greedy has spent all <!--g:D_avail-->12<!--/g--> D on each other, a C can only carry the light H or nothing. The rows with C fall down the list, and the floor runs out before greedy reaches them. It loads no C at all and leaves <!--g:greedy_empty-->32<!--/g--> in of floor empty.</p>
+  <p>The integer program sees the whole truck at once. It stacks a D on every C, loads all <!--g:C_avail-->12<!--/g--> C, and fills the floor to within <!--g:opt_empty-->6<!--/g--> in of the door. Both plans load <!--g:opt_units-->58<!--/g--> units in <!--g:opt_rows-->13<!--/g--> rows; the integer program's units simply carry more board. That's the general lesson: a unit's value depends on what it's paired with, and greedy can't see that.</p>
+
+  <h2>The worked example</h2>
+  <!--gen:results--><div class="tbl"><table><thead><tr><th>Plan</th><th class="num">MSF</th><th class="num">sq ft</th><th class="num">Units</th><th class="num">Rows</th><th>Floor used, in</th><th>Weight, lb</th><th>Solver</th></tr></thead><tbody><tr><td>Greedy: densest row first</td><td class="num"><b>276.6</b></td><td class="num">276,586</td><td class="num">58</td><td class="num">13</td><td>598 of 630</td><td>33,482 of 44,000</td><td>No proof: a heuristic</td></tr><tr><td>Integer program</td><td class="num"><b>304.1</b></td><td class="num">304,066</td><td class="num">58</td><td class="num">13</td><td>624 of 630</td><td>36,842 of 44,000</td><td>Proven optimal</td></tr><tr><td>Integer program with balance (2 zones, each ≤ 52%)</td><td class="num"><b>299.5</b></td><td class="num">299,486</td><td class="num">58</td><td class="num">13</td><td>624 of 630</td><td>36,282 of 44,000</td><td>Proven optimal</td></tr></tbody></table></div><!--/gen:results-->
+  <p>Units loaded, by SKU:</p>
+  <!--gen:units--><div class="tbl"><table><thead><tr><th>SKU</th><th>Synthetic description</th><th class="num">MSF per unit</th><th class="num">On dock</th><th class="num">Greedy</th><th class="num">Integer program</th><th class="num">With balance</th></tr></thead><tbody><tr><td><b>A</b></td><td>C-flute 48x40</td><td class="num">4.0</td><td class="num">16</td><td class="num">16</td><td class="num">16</td><td class="num">16</td></tr><tr><td><b>B</b></td><td>BC double wall 48x48</td><td class="num">2.9</td><td class="num">12</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td><b>C</b></td><td>C-flute large sheet 60x48</td><td class="num">6.6</td><td class="num">12</td><td class="num">0</td><td class="num">12</td><td class="num">10</td></tr><tr><td><b>D</b></td><td>B-flute 54x44</td><td class="num">5.9</td><td class="num">12</td><td class="num">12</td><td class="num">12</td><td class="num">12</td></tr><tr><td><b>E</b></td><td>E-flute small 40x32</td><td class="num">5.0</td><td class="num">18</td><td class="num">18</td><td class="num">18</td><td class="num">18</td></tr><tr><td><b>F</b></td><td>Heavy double wall 50x40</td><td class="num">2.4</td><td class="num">10</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td><b>G</b></td><td>C-flute tall 52x46</td><td class="num">6.0</td><td class="num">8</td><td class="num">6</td><td class="num">0</td><td class="num">1</td></tr><tr><td><b>H</b></td><td>Printed die-cut 44x36</td><td class="num">2.6</td><td class="num">10</td><td class="num">6</td><td class="num">0</td><td class="num">1</td></tr></tbody></table></div><!--/gen:units-->
+  <p>The rows each plan used:</p>
+  <!--gen:chosen--><div class="tbl"><table><thead><tr><th>Plan</th><th class="num">Pattern</th><th>Columns, left to right from the door (top on base)</th><th class="num">Rows</th><th class="num">Depth, in</th><th class="num">Units per row</th><th class="num">MSF per row</th><th class="num">lb per row</th></tr></thead><tbody><tr><td>Integer program</td><td class="num">35</td><td>A on A · D on C (turned)</td><td class="num">8</td><td class="num">48</td><td class="num">4</td><td class="num">20.5</td><td class="num">2,658</td></tr><tr><td>Integer program</td><td class="num">157</td><td>D on C ×2</td><td class="num">2</td><td class="num">60</td><td class="num">4</td><td class="num">25.1</td><td class="num">3,136</td></tr><tr><td>Integer program</td><td class="num">248</td><td>E on E ×3</td><td class="num">3</td><td class="num">40</td><td class="num">6</td><td class="num">29.9</td><td class="num">3,102</td></tr><tr><td>Greedy</td><td class="num">28</td><td>A on A (turned) ×2</td><td class="num">4</td><td class="num">40</td><td class="num">4</td><td class="num">16.0</td><td class="num">2,180</td></tr><tr><td>Greedy</td><td class="num">211</td><td>D on D ×2</td><td class="num">3</td><td class="num">54</td><td class="num">4</td><td class="num">23.8</td><td class="num">2,792</td></tr><tr><td>Greedy</td><td class="num">248</td><td>E on E ×3</td><td class="num">3</td><td class="num">40</td><td class="num">6</td><td class="num">29.9</td><td class="num">3,102</td></tr><tr><td>Greedy</td><td class="num">283</td><td>H on G ×2</td><td class="num">3</td><td class="num">52</td><td class="num">4</td><td class="num">17.2</td><td class="num">2,360</td></tr><tr><td>With balance</td><td class="num">28</td><td>A on A (turned) ×2</td><td class="num">2</td><td class="num">40</td><td class="num">4</td><td class="num">16.0</td><td class="num">2,180</td></tr><tr><td>With balance</td><td class="num">35</td><td>A on A · D on C (turned)</td><td class="num">4</td><td class="num">48</td><td class="num">4</td><td class="num">20.5</td><td class="num">2,658</td></tr><tr><td>With balance</td><td class="num">157</td><td>D on C ×2</td><td class="num">3</td><td class="num">60</td><td class="num">4</td><td class="num">25.1</td><td class="num">3,136</td></tr><tr><td>With balance</td><td class="num">221</td><td>D on D (turned) · H on G</td><td class="num">1</td><td class="num">52</td><td class="num">4</td><td class="num">20.5</td><td class="num">2,576</td></tr><tr><td>With balance</td><td class="num">248</td><td>E on E ×3</td><td class="num">3</td><td class="num">40</td><td class="num">6</td><td class="num">29.9</td><td class="num">3,102</td></tr></tbody></table></div><!--/gen:chosen-->
+  <figure class="figure" style="margin:22px 0"><!--gen:fig_plan--><svg viewBox="0 0 590 465" role="img" aria-labelledby="figpl"><title id="figpl">Plan view of the trailer floor for the greedy plan, the integer program and the balanced integer program, with the nose on the left and the door on the right</title><g font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#5f5038"><text x="10" y="12.0" font-weight="500" fill="#2b2013">GREEDY · 276.6 MSF</text><rect x="10" y="20.0" width="540.0" height="85.7" fill="#e9dfcc" stroke="#2b2013"/><rect x="10.0" y="20.0" width="34.3" height="41.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="12.0" y="22.0" width="30.3" height="37.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="10.0" y="61.1" width="34.3" height="41.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="12.0" y="63.1" width="30.3" height="37.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><text x="27.1" y="120.7" text-anchor="middle" font-size="11">28</text><rect x="44.3" y="20.0" width="34.3" height="41.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="46.3" y="22.0" width="30.3" height="37.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="44.3" y="61.1" width="34.3" height="41.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="46.3" y="63.1" width="30.3" height="37.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><text x="61.4" y="120.7" text-anchor="middle" font-size="11">28</text><rect x="78.6" y="20.0" width="34.3" height="41.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="80.6" y="22.0" width="30.3" height="37.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="78.6" y="61.1" width="34.3" height="41.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="80.6" y="63.1" width="30.3" height="37.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><text x="95.7" y="120.7" text-anchor="middle" font-size="11">28</text><rect x="112.9" y="20.0" width="34.3" height="41.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="114.9" y="22.0" width="30.3" height="37.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="112.9" y="61.1" width="34.3" height="41.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="114.9" y="63.1" width="30.3" height="37.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><text x="130.0" y="120.7" text-anchor="middle" font-size="11">28</text><rect x="147.1" y="20.0" width="46.3" height="37.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".8"/><rect x="149.1" y="22.0" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><rect x="147.1" y="57.7" width="46.3" height="37.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".8"/><rect x="149.1" y="59.7" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="170.3" y="120.7" text-anchor="middle" font-size="11">211</text><rect x="193.4" y="20.0" width="46.3" height="37.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".8"/><rect x="195.4" y="22.0" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><rect x="193.4" y="57.7" width="46.3" height="37.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".8"/><rect x="195.4" y="59.7" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="216.6" y="120.7" text-anchor="middle" font-size="11">211</text><rect x="239.7" y="20.0" width="46.3" height="37.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".8"/><rect x="241.7" y="22.0" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><rect x="239.7" y="57.7" width="46.3" height="37.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".8"/><rect x="241.7" y="59.7" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="262.9" y="120.7" text-anchor="middle" font-size="11">211</text><rect x="286.0" y="20.0" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="288.0" y="22.0" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="286.0" y="47.4" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="288.0" y="49.4" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="286.0" y="74.9" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="288.0" y="76.9" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><text x="303.1" y="120.7" text-anchor="middle" font-size="11">248</text><rect x="320.3" y="20.0" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="322.3" y="22.0" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="320.3" y="47.4" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="322.3" y="49.4" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="320.3" y="74.9" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="322.3" y="76.9" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><text x="337.4" y="120.7" text-anchor="middle" font-size="11">248</text><rect x="354.6" y="20.0" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="356.6" y="22.0" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="354.6" y="47.4" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="356.6" y="49.4" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="354.6" y="74.9" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="356.6" y="76.9" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><text x="371.7" y="120.7" text-anchor="middle" font-size="11">248</text><rect x="388.9" y="20.0" width="44.6" height="39.4" fill="#d6a36b" stroke="#6a573f" stroke-width=".8"/><rect x="390.9" y="22.0" width="33.7" height="26.9" fill="#d2a6a0" stroke="#6a573f" stroke-width=".6"/><rect x="388.9" y="59.4" width="44.6" height="39.4" fill="#d6a36b" stroke="#6a573f" stroke-width=".8"/><rect x="390.9" y="61.4" width="33.7" height="26.9" fill="#d2a6a0" stroke="#6a573f" stroke-width=".6"/><text x="411.1" y="120.7" text-anchor="middle" font-size="11">283</text><rect x="433.4" y="20.0" width="44.6" height="39.4" fill="#d6a36b" stroke="#6a573f" stroke-width=".8"/><rect x="435.4" y="22.0" width="33.7" height="26.9" fill="#d2a6a0" stroke="#6a573f" stroke-width=".6"/><rect x="433.4" y="59.4" width="44.6" height="39.4" fill="#d6a36b" stroke="#6a573f" stroke-width=".8"/><rect x="435.4" y="61.4" width="33.7" height="26.9" fill="#d2a6a0" stroke="#6a573f" stroke-width=".6"/><text x="455.7" y="120.7" text-anchor="middle" font-size="11">283</text><rect x="478.0" y="20.0" width="44.6" height="39.4" fill="#d6a36b" stroke="#6a573f" stroke-width=".8"/><rect x="480.0" y="22.0" width="33.7" height="26.9" fill="#d2a6a0" stroke="#6a573f" stroke-width=".6"/><rect x="478.0" y="59.4" width="44.6" height="39.4" fill="#d6a36b" stroke="#6a573f" stroke-width=".8"/><rect x="480.0" y="61.4" width="33.7" height="26.9" fill="#d2a6a0" stroke="#6a573f" stroke-width=".6"/><text x="500.3" y="120.7" text-anchor="middle" font-size="11">283</text><text x="554.0" y="66.9" font-size="11">32 in</text><text x="10" y="151.71428571428572" font-weight="500" fill="#2b2013">INTEGER PROGRAM · 304.1 MSF</text><rect x="10" y="159.7" width="540.0" height="85.7" fill="#e9dfcc" stroke="#2b2013"/><rect x="10.0" y="159.7" width="41.1" height="34.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="12.0" y="161.7" width="37.1" height="30.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="10.0" y="194.0" width="41.1" height="51.4" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="12.0" y="196.0" width="33.7" height="42.3" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="30.6" y="260.4" text-anchor="middle" font-size="11">35</text><rect x="51.1" y="159.7" width="41.1" height="34.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="53.1" y="161.7" width="37.1" height="30.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="51.1" y="194.0" width="41.1" height="51.4" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="53.1" y="196.0" width="33.7" height="42.3" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="71.7" y="260.4" text-anchor="middle" font-size="11">35</text><rect x="92.3" y="159.7" width="41.1" height="34.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="94.3" y="161.7" width="37.1" height="30.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="92.3" y="194.0" width="41.1" height="51.4" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="94.3" y="196.0" width="33.7" height="42.3" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="112.9" y="260.4" text-anchor="middle" font-size="11">35</text><rect x="133.4" y="159.7" width="41.1" height="34.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="135.4" y="161.7" width="37.1" height="30.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="133.4" y="194.0" width="41.1" height="51.4" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="135.4" y="196.0" width="33.7" height="42.3" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="154.0" y="260.4" text-anchor="middle" font-size="11">35</text><rect x="174.6" y="159.7" width="41.1" height="34.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="176.6" y="161.7" width="37.1" height="30.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="174.6" y="194.0" width="41.1" height="51.4" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="176.6" y="196.0" width="33.7" height="42.3" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="195.1" y="260.4" text-anchor="middle" font-size="11">35</text><rect x="215.7" y="159.7" width="41.1" height="34.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="217.7" y="161.7" width="37.1" height="30.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="215.7" y="194.0" width="41.1" height="51.4" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="217.7" y="196.0" width="33.7" height="42.3" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="236.3" y="260.4" text-anchor="middle" font-size="11">35</text><rect x="256.9" y="159.7" width="41.1" height="34.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="258.9" y="161.7" width="37.1" height="30.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="256.9" y="194.0" width="41.1" height="51.4" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="258.9" y="196.0" width="33.7" height="42.3" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="277.4" y="260.4" text-anchor="middle" font-size="11">35</text><rect x="298.0" y="159.7" width="41.1" height="34.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="300.0" y="161.7" width="37.1" height="30.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="298.0" y="194.0" width="41.1" height="51.4" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="300.0" y="196.0" width="33.7" height="42.3" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="318.6" y="260.4" text-anchor="middle" font-size="11">35</text><rect x="339.1" y="159.7" width="51.4" height="41.1" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="341.1" y="161.7" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><rect x="339.1" y="200.9" width="51.4" height="41.1" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="341.1" y="202.9" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="364.9" y="260.4" text-anchor="middle" font-size="11">157</text><rect x="390.6" y="159.7" width="51.4" height="41.1" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="392.6" y="161.7" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><rect x="390.6" y="200.9" width="51.4" height="41.1" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="392.6" y="202.9" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="416.3" y="260.4" text-anchor="middle" font-size="11">157</text><rect x="442.0" y="159.7" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="444.0" y="161.7" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="442.0" y="187.1" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="444.0" y="189.1" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="442.0" y="214.6" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="444.0" y="216.6" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><text x="459.1" y="260.4" text-anchor="middle" font-size="11">248</text><rect x="476.3" y="159.7" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="478.3" y="161.7" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="476.3" y="187.1" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="478.3" y="189.1" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="476.3" y="214.6" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="478.3" y="216.6" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><text x="493.4" y="260.4" text-anchor="middle" font-size="11">248</text><rect x="510.6" y="159.7" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="512.6" y="161.7" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="510.6" y="187.1" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="512.6" y="189.1" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="510.6" y="214.6" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="512.6" y="216.6" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><text x="527.7" y="260.4" text-anchor="middle" font-size="11">248</text><text x="554.0" y="206.6" font-size="11">6 in</text><text x="10" y="291.42857142857144" font-weight="500" fill="#2b2013">WITH BALANCE · 299.5 MSF</text><rect x="10" y="299.4" width="540.0" height="85.7" fill="#e9dfcc" stroke="#2b2013"/><rect x="10.0" y="299.4" width="34.3" height="41.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="12.0" y="301.4" width="30.3" height="37.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="10.0" y="340.6" width="34.3" height="41.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="12.0" y="342.6" width="30.3" height="37.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><text x="27.1" y="400.1" text-anchor="middle" font-size="11">28</text><rect x="44.3" y="299.4" width="34.3" height="41.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="46.3" y="301.4" width="30.3" height="37.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="44.3" y="340.6" width="34.3" height="41.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="46.3" y="342.6" width="30.3" height="37.1" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><text x="61.4" y="400.1" text-anchor="middle" font-size="11">28</text><rect x="78.6" y="299.4" width="41.1" height="34.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="80.6" y="301.4" width="37.1" height="30.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="78.6" y="333.7" width="41.1" height="51.4" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="80.6" y="335.7" width="33.7" height="42.3" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="99.1" y="400.1" text-anchor="middle" font-size="11">35</text><rect x="119.7" y="299.4" width="41.1" height="34.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="121.7" y="301.4" width="37.1" height="30.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="119.7" y="333.7" width="41.1" height="51.4" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="121.7" y="335.7" width="33.7" height="42.3" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="140.3" y="400.1" text-anchor="middle" font-size="11">35</text><rect x="160.9" y="299.4" width="41.1" height="34.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="162.9" y="301.4" width="37.1" height="30.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="160.9" y="333.7" width="41.1" height="51.4" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="162.9" y="335.7" width="33.7" height="42.3" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="181.4" y="400.1" text-anchor="middle" font-size="11">35</text><rect x="202.0" y="299.4" width="41.1" height="34.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".8"/><rect x="204.0" y="301.4" width="37.1" height="30.3" fill="#d9b48a" stroke="#6a573f" stroke-width=".6"/><rect x="202.0" y="333.7" width="41.1" height="51.4" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="204.0" y="335.7" width="33.7" height="42.3" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="222.6" y="400.1" text-anchor="middle" font-size="11">35</text><rect x="243.1" y="299.4" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="245.1" y="301.4" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="243.1" y="326.9" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="245.1" y="328.9" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="243.1" y="354.3" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="245.1" y="356.3" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><text x="260.3" y="400.1" text-anchor="middle" font-size="11">248</text><rect x="280.0" y="299.4" width="51.4" height="41.1" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="282.0" y="301.4" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><rect x="280.0" y="340.6" width="51.4" height="41.1" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="282.0" y="342.6" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="305.7" y="400.1" text-anchor="middle" font-size="11">157</text><rect x="331.4" y="299.4" width="51.4" height="41.1" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="333.4" y="301.4" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><rect x="331.4" y="340.6" width="51.4" height="41.1" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="333.4" y="342.6" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="357.1" y="400.1" text-anchor="middle" font-size="11">157</text><rect x="382.9" y="299.4" width="51.4" height="41.1" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="384.9" y="301.4" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><rect x="382.9" y="340.6" width="51.4" height="41.1" fill="#c98f63" stroke="#6a573f" stroke-width=".8"/><rect x="384.9" y="342.6" width="42.3" height="33.7" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><text x="408.6" y="400.1" text-anchor="middle" font-size="11">157</text><rect x="434.3" y="299.4" width="37.7" height="46.3" fill="#e4cfa3" stroke="#6a573f" stroke-width=".8"/><rect x="436.3" y="301.4" width="33.7" height="42.3" fill="#e4cfa3" stroke="#6a573f" stroke-width=".6"/><rect x="434.3" y="345.7" width="44.6" height="39.4" fill="#d6a36b" stroke="#6a573f" stroke-width=".8"/><rect x="436.3" y="347.7" width="33.7" height="26.9" fill="#d2a6a0" stroke="#6a573f" stroke-width=".6"/><text x="456.6" y="400.1" text-anchor="middle" font-size="11">221</text><rect x="478.9" y="299.4" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="480.9" y="301.4" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="478.9" y="326.9" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="480.9" y="328.9" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="478.9" y="354.3" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="480.9" y="356.3" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><text x="496.0" y="400.1" text-anchor="middle" font-size="11">248</text><rect x="513.1" y="299.4" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="515.1" y="301.4" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="513.1" y="326.9" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="515.1" y="328.9" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><rect x="513.1" y="354.3" width="34.3" height="27.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".8"/><rect x="515.1" y="356.3" width="30.3" height="23.4" fill="#9fb8b5" stroke="#6a573f" stroke-width=".6"/><text x="530.3" y="400.1" text-anchor="middle" font-size="11">248</text><path d="M280.0 295.4 V389.1" stroke="#2b2013" stroke-width="1.5" stroke-dasharray="4 3"/><text x="554.0" y="346.3" font-size="11">3 in</text><text x="10" y="433">NOSE ←</text><text x="550.0" y="433" text-anchor="end">→ DOOR</text><rect x="88" y="424.14285714285717" width="12" height="12" fill="#d9b48a" stroke="#6a573f"/><text x="104" y="434.14285714285717">A</text><rect x="140" y="424.14285714285717" width="12" height="12" fill="#a7b59a" stroke="#6a573f"/><text x="156" y="434.14285714285717">B</text><rect x="192" y="424.14285714285717" width="12" height="12" fill="#c98f63" stroke="#6a573f"/><text x="208" y="434.14285714285717">C</text><rect x="244" y="424.14285714285717" width="12" height="12" fill="#e4cfa3" stroke="#6a573f"/><text x="260" y="434.14285714285717">D</text><rect x="296" y="424.14285714285717" width="12" height="12" fill="#9fb8b5" stroke="#6a573f"/><text x="312" y="434.14285714285717">E</text><rect x="348" y="424.14285714285717" width="12" height="12" fill="#b7a58f" stroke="#6a573f"/><text x="364" y="434.14285714285717">F</text><rect x="400" y="424.14285714285717" width="12" height="12" fill="#d6a36b" stroke="#6a573f"/><text x="416" y="434.14285714285717">G</text><rect x="452" y="424.14285714285717" width="12" height="12" fill="#d2a6a0" stroke="#6a573f"/><text x="468" y="434.14285714285717">H</text><text x="10" y="459" font-size="10.5">FIG. 02 · THE FLOOR FROM ABOVE · DASHED: ZONE BOUNDARY · FROM THE CODE</text></g></svg><!--/gen:fig_plan--><figcaption class="figcaption">The floor seen from above, nose on the left. Each block is a floor unit, coloured by SKU; an inner square is the unit stacked on it. The number under a row is its pattern. Inside each zone the rows are drawn in pattern order, and any order inside a zone satisfies the model.</figcaption></figure>
+  <h3>When weight binds</h3>
+  <p>At the assumed <!--g:P-->44,000<!--/g--> lb limit, the truck runs out of floor and of the best units before it runs out of weight: the integer program loads <!--g:opt_lb-->36,842<!--/g--> lb, <!--g:opt_lb_pct-->84%<!--/g--> of the limit. So any payload limit of at least <!--g:opt_lb-->36,842<!--/g--> lb gives the same load. Below that, weight starts to bind and the best plan changes:</p>
+  <!--gen:sensitivity--><div class="tbl"><table><thead><tr><th>Payload limit</th><th class="num">Integer program, MSF</th><th class="num">Weight loaded, lb</th><th>Solver</th><th class="num">Greedy, MSF</th><th class="num">Gain</th></tr></thead><tbody><tr><td>30,000 lb</td><td class="num">253.6</td><td class="num">29,990</td><td>Best found; proven bound 254.2 MSF (0.25% above it)</td><td class="num">250.7</td><td class="num">+1.1%</td></tr><tr><td>34,000 lb</td><td class="num">283.9</td><td class="num">33,964</td><td>Proven optimal</td><td class="num">276.6</td><td class="num">+2.7%</td></tr><tr><td>36,000 lb</td><td class="num">298.0</td><td class="num">35,999</td><td>Proven optimal</td><td class="num">276.6</td><td class="num">+7.8%</td></tr><tr><td>40,000 lb</td><td class="num">304.1</td><td class="num">36,842</td><td>Proven optimal</td><td class="num">276.6</td><td class="num">+9.9%</td></tr><tr><td>44,000 lb</td><td class="num">304.1</td><td class="num">36,842</td><td>Proven optimal</td><td class="num">276.6</td><td class="num">+9.9%</td></tr></tbody></table></div><!--/gen:sensitivity-->
+  <p>At <!--g:tight_payload-->30,000<!--/g--> lb, CP-SAT stops at its work budget with a load within <!--g:tight_gap-->0.25%<!--/g--> of its proven bound, without a proof of optimality. When floor, weight and units all bind together, closing the last fraction of a percent is the slow part of an integer program. The load is still legal and still checked; it just isn't proven best. The code runs CP-SAT on one worker with a fixed work budget, so every run gives the same answer.</p>
+
+  <h2>Weight distribution: axles and front-to-back balance</h2>
+  <p>A loaded trailer stands on two supports: the kingpin at the front, which rests on the tractor's drive axles, and the trailer's own tandem axles at the back. Where the load's centre of gravity (CG) sits decides how its weight splits between them. Put the kingpin <i>k</i> inches from the nose and the tandem's centre <i>t</i> inches from it. Taking moments about the kingpin, the tandem carries a share (CG − <i>k</i>) ÷ (<i>t</i> − <i>k</i>) of the load and the kingpin carries the rest. This leaves out the trailer's own weight. The axle limits that apply depend on the equipment and the jurisdiction, and this note states none.</p>
+  <p>The integer program above only chooses how many rows of each pattern to load; it doesn't say where they go, and order matters. The same <!--g:opt_rows-->13<!--/g--> rows, loaded nose first, can put the CG anywhere from <!--g:cg_lo-->291<!--/g--> in (<!--g:cg_lo_pct-->46%<!--/g--> of the floor) to <!--g:cg_hi-->333<!--/g--> in (<!--g:cg_hi_pct-->53%<!--/g-->). With the assumed kingpin at <!--g:kingpin-->36<!--/g--> in and tandem at <!--g:tandem-->570<!--/g--> in, the tandem's share of the load swings from <!--g:tandem_lo-->48%<!--/g--> to <!--g:tandem_hi-->56%<!--/g-->.</p>
+  <p>The extremes come from sorting the rows by weight per inch of depth, heaviest first or lightest first. That's Smith's rule from machine scheduling, with a row's depth as the job's processing time and its weight as the job's weight: the order that minimizes total weighted completion time also minimizes the load's moment about the nose. A test checks the rule against every order of a sample of rows.</p>
+  <h3>A linear balance rule</h3>
+  <p>To keep a plan balanced, split the floor into <i>Z</i> equal zones, put every row wholly inside one zone, and cap the share of the load's weight any zone may carry:</p>
+<pre class="math">Choose   x(p,z)       rows of pattern p in zone z
+Let      W(z) = Σₚ wₚ x(p,z)        weight in zone z
+         W    = W(1) + … + W(Z)     weight of the whole load
+
+             Σₚ dₚ x(p,z) ≤ L ÷ Z    for each zone z   its rows fit the zone
+             100 × W(z)   ≤ s × W    for each zone z   no zone over s% of the weight
+             W            ≤ P        and units by SKU as before</pre>
+  <p>Both sides of the cap are sums of rows times constants, so the constraint stays linear and the model stays an integer program. It's implemented in all three files (<code>balanced</code> = true).</p>
+  <p>The rule caps each zone's weight; it doesn't pin the CG, because a row may stand anywhere inside its zone. Pinning the CG exactly would need each row's position as a variable, which is a much bigger model. With the example's <!--g:zones-->2<!--/g--> halves capped at <!--g:share-->52%<!--/g-->, the balanced plan puts <!--g:bal_front-->49.9%<!--/g--> of the weight in the front half and <!--g:bal_rear-->50.1%<!--/g--> in the rear. Its CG is <!--g:bal_cg-->324<!--/g--> in from the nose (<!--g:bal_cg_pct-->51%<!--/g-->), with <!--g:bal_tandem-->54%<!--/g--> of the load on the tandem, and it costs <!--g:bal_cost-->4.6<!--/g--> MSF (<!--g:bal_cost_pct-->1.5%<!--/g-->) against the unbalanced optimum.</p>
+  <!--gen:balance--><div class="tbl"><table><thead><tr><th>Rule</th><th class="num">MSF</th><th>Cost of the rule</th><th>Solver</th></tr></thead><tbody><tr><td>No balance rule</td><td class="num">304.1</td><td>none</td><td>Proven optimal</td></tr><tr><td>2 equal zones, each ≤ 55% of the weight</td><td class="num">304.1</td><td>none</td><td>Proven optimal</td></tr><tr><td>2 equal zones, each ≤ 52% of the weight</td><td class="num">299.5</td><td>−4.6 MSF (1.5%)</td><td>Proven optimal</td></tr><tr><td>2 equal zones, each ≤ 50% of the weight</td><td class="num">293.2</td><td>−10.9 MSF (3.6%)</td><td>Best found; proven bound 300.2 MSF (2.35% above it)</td></tr><tr><td>3 equal zones, each ≤ 36% of the weight</td><td class="num">296.8</td><td>−7.2 MSF (2.4%)</td><td>Proven optimal</td></tr></tbody></table></div><!--/gen:balance-->
+  <p>A loose cap costs nothing, and a tighter one costs board. An exact 50/50 split leaves CP-SAT within <!--g:exact_gap-->2.3%<!--/g--> of its bound at the work budget: forcing two sums to be equal leaves very few whole-number plans, and proving which is best takes the solver much longer.</p>
+
+  <h2>The code, in three languages</h2>
+  <p>All three files read the same two example files (<a href="code/example_trailer.csv">trailer</a>, <a href="code/example_inventory.csv">inventory</a>), list the same columns and patterns in the same order, and build the same CP-SAT model. Python is the reference, and the only version that has been run end to end. Its tests check four things:</p>
+  <ul>
+    <li>every load it produces respects width, length, door height, stacking, weight, availability and the balance cap;</li>
+    <li>the pattern list matches a brute-force listing of every left-to-right arrangement;</li>
+    <li>the integer program matches an exhaustive search on a small trailer;</li>
+    <li>the optimum is never below greedy.</li>
+  </ul>
+  <!--gen:code--><div class="tabs"><div class="tablist" role="tablist" aria-label="Language"><button type="button" role="tab" id="tab-python" aria-controls="panel-python" aria-selected="true">Python</button><button type="button" role="tab" id="tab-java" aria-controls="panel-java" aria-selected="false">Java</button><button type="button" role="tab" id="tab-csharp" aria-controls="panel-csharp" aria-selected="false">C#</button></div><div class="tabpanel" role="tabpanel" id="panel-python" aria-labelledby="tab-python"><h3 class="tabhead">Python</h3><p class="note">Full file: <a href="code/python/load_planner.py">load_planner.py</a> · tests: <a href="code/python/test_load_planner.py">test_load_planner.py</a> · Run and tested with OR-Tools 9.15.6755.</p><p class="meta">Columns and row patterns</p><pre><code>def enumerate_columns(trailer: Trailer, skus: list[Sku]) -&gt; list[Column]:
+    """Every legal single unit or two-high stack, each orientation of the floor unit."""
+    cols = []
+    for b, base in enumerate(skus):
+        for turned in orientations(base):
+            across, depth = footprint(base, turned)
+            if across &gt; trailer.width or base.height &gt; trailer.height:
+                continue  # too wide or too tall on its own
+            cols.append(Column(b, turned, None, across, depth, base.height))
+            if not base.base_ok:
+                continue  # nothing may ride on this unit
+            for t, top in enumerate(skus):
+                if (
+                    top.top_ok  # the top unit may be stacked
+                    and base.height + top.height &lt;= trailer.height  # fits the door
+                    and top.weight &lt;= base.weight  # never heavier on top
+                    and fits_on(top, across, depth)  # no overhang
+                ):
+                    cols.append(Column(b, turned, t, across, depth, base.height + top.height))
+    return cols
+
+
+def enumerate_patterns(trailer: Trailer, skus: list[Sku], cols: list[Column]):
+    """Every multiset of columns that fits across the width, then drop dominated rows.
+
+    Order across the width doesn't matter, so columns are chosen in non-decreasing
+    index order: each multiset is generated once instead of once per arrangement.
+    Weight and area add up, so one row can only dominate another when it carries
+    exactly the same units in less depth: keep the shallowest row for each unit mix.
+    """
+    best: dict[tuple[int, ...], int] = {}  # unit mix -&gt; index into patterns
+    patterns: list[Pattern] = []
+    stats = {"rows_multisets": 0, "rows_ordered": 0}
+
+    def emit(chosen: list[int]) -&gt; None:
+        counts = [0] * len(skus)
+        for i in chosen:
+            counts[cols[i].base] += 1
+            if cols[i].top is not None:
+                counts[cols[i].top] += 1
+        key = tuple(counts)
+        p = Pattern(
+            columns=tuple(chosen),
+            counts=key,
+            across=sum(cols[i].across for i in chosen),
+            depth=max(cols[i].depth for i in chosen),
+            sqft=sum(c * s.sqft for c, s in zip(key, skus)),
+            weight=sum(c * s.weight for c, s in zip(key, skus)),
+        )
+        stats["rows_multisets"] += 1
+        stats["rows_ordered"] += arrangements(chosen)
+        if key not in best:
+            best[key] = len(patterns)
+            patterns.append(p)
+        elif p.depth &lt; patterns[best[key]].depth:
+            patterns[best[key]] = p  # same units in less depth dominates
+
+    def extend(start: int, width_left: int, chosen: list[int]) -&gt; None:
+        for i in range(start, len(cols)):
+            if cols[i].across &lt;= width_left:
+                chosen.append(i)
+                emit(chosen)
+                extend(i, width_left - cols[i].across, chosen)
+                chosen.pop()
+
+    extend(0, trailer.width, [])
+    stats["patterns"] = len(patterns)
+    return patterns, stats</code></pre><p class="meta">The integer program</p><pre><code>def solve(trailer, skus, patterns, balanced=False, work_limit=30.0) -&gt; Solution:
+    """Maximize square feet: x[p][z] = how many rows of pattern p stand in zone z.
+
+    Unbalanced, the floor is one zone. Balanced, it is split into equal zones, every row
+    sits inside one zone, and no zone carries more than its allowed share of the weight.
+    """
+    zones = trailer.zones if balanced else 1
+    zone_len = trailer.length // zones
+    model = cp_model.CpModel()
+    x = {}
+    for p, pat in enumerate(patterns):
+        most = zone_len // pat.depth  # rows of p that fit in one zone
+        for s, c in enumerate(pat.counts):
+            if c:
+                most = min(most, skus[s].available // c)
+        for z in range(zones):
+            x[p, z] = model.new_int_var(0, most, f"x_{p}_{z}")
+    keys = list(x)
+    xs = [x[k] for k in keys]
+
+    def total(coef):  # sum over every (pattern, zone) of coef(pattern) * rows
+        return cp_model.LinearExpr.weighted_sum(xs, [coef(patterns[p]) for p, _ in keys])
+
+    for z in range(zones):  # rows in each zone fit its floor length
+        zk = [k for k in keys if k[1] == z]
+        model.add(cp_model.LinearExpr.weighted_sum([x[k] for k in zk], [patterns[k[0]].depth for k in zk]) &lt;= zone_len)
+    model.add(total(lambda q: q.weight) &lt;= trailer.payload)  # payload
+    for s, sku in enumerate(skus):  # no more units than the dock holds
+        model.add(total(lambda q: q.counts[s]) &lt;= sku.available)
+    if balanced:  # each zone carries at most its share of the load's weight
+        for z in range(zones):
+            zk = [k for k in keys if k[1] == z]
+            zone_weight = cp_model.LinearExpr.weighted_sum([x[k] for k in zk], [patterns[k[0]].weight for k in zk])
+            model.add(100 * zone_weight &lt;= trailer.max_zone_share_pct * total(lambda q: q.weight))
+    model.maximize(total(lambda q: q.sqft))
+
+    solver = cp_model.CpSolver()
+    solver.parameters.num_workers = 1  # one worker and a work budget: the same answer every run
+    solver.parameters.max_deterministic_time = work_limit
+    status = solver.solve(model)</code></pre></div><div class="tabpanel" role="tabpanel" id="panel-java" aria-labelledby="tab-java"><h3 class="tabhead">Java</h3><p class="note">Full file: <a href="code/java/LoadPlanner.java">LoadPlanner.java</a> · <b>Not compiled against OR-Tools.</b> Maven Central was unreachable when this was written. The enumeration and greedy parts were compiled against stand-in classes and print the same figures as Python; the solve has not been run.</p><p class="meta">Columns and row patterns</p><pre><code>static List&lt;Column&gt; enumerateColumns(Trailer t, List&lt;Sku&gt; skus) {
+    List&lt;Column&gt; cols = new ArrayList&lt;&gt;();
+    for (int b = 0; b &lt; skus.size(); b++) {
+        Sku base = skus.get(b);
+        for (boolean turned : base.orientations()) {
+            int[] f = base.footprint(turned);
+            int across = f[0], depth = f[1];
+            if (across &gt; t.width() || base.height() &gt; t.height()) continue;
+            cols.add(new Column(b, turned, -1, across, depth, base.height()));
+            if (!base.baseOk()) continue;               // nothing may ride on this unit
+            for (int k = 0; k &lt; skus.size(); k++) {
+                Sku top = skus.get(k);
+                if (top.topOk()                                       // may be stacked
+                        &amp;&amp; base.height() + top.height() &lt;= t.height() // fits the door
+                        &amp;&amp; top.weight() &lt;= base.weight()              // never heavier on top
+                        &amp;&amp; top.fitsOn(across, depth)) {               // no overhang
+                    cols.add(new Column(b, turned, k, across, depth, base.height() + top.height()));
+                }
+            }
+        }
+    }
+    return cols;
+}
+
+static long rowsMultisets, rowsOrdered;
+
+/** Multisets of columns in non-decreasing index order; keep the shallowest row per unit mix. */
+static List&lt;Pattern&gt; enumeratePatterns(Trailer t, List&lt;Sku&gt; skus, List&lt;Column&gt; cols) {
+    Map&lt;String, Integer&gt; best = new HashMap&lt;&gt;();
+    List&lt;Pattern&gt; patterns = new ArrayList&lt;&gt;();
+    extend(0, t.width(), new ArrayList&lt;&gt;(), skus, cols, best, patterns);
+    return patterns;
+}
+
+static void extend(int start, int widthLeft, List&lt;Integer&gt; chosen, List&lt;Sku&gt; skus, List&lt;Column&gt; cols,
+                   Map&lt;String, Integer&gt; best, List&lt;Pattern&gt; patterns) {
+    for (int i = start; i &lt; cols.size(); i++) {
+        if (cols.get(i).across() &gt; widthLeft) continue;
+        chosen.add(i);
+        Pattern p = makePattern(chosen, skus, cols);
+        rowsMultisets++;
+        rowsOrdered += arrangements(chosen);
+        String key = Arrays.toString(p.counts());
+        Integer at = best.get(key);
+        if (at == null) {
+            best.put(key, patterns.size());
+            patterns.add(p);
+        } else if (p.depth() &lt; patterns.get(at).depth()) {
+            patterns.set(at, p);                        // same units in less depth dominates
+        }
+        extend(i, widthLeft - cols.get(i).across(), chosen, skus, cols, best, patterns);
+        chosen.remove(chosen.size() - 1);
+    }
+}</code></pre><p class="meta">The integer program</p><pre><code>/** x[p][z] = rows of pattern p in zone z. Maximize square feet. */
+static Solution solve(Trailer t, List&lt;Sku&gt; skus, List&lt;Pattern&gt; patterns, boolean balanced) {
+    int zones = balanced ? t.zones() : 1;
+    int zoneLen = t.length() / zones;
+    int n = patterns.size();
+    CpModel model = new CpModel();
+    IntVar[] x = new IntVar[n * zones];                 // index p * zones + z
+    long[] depth = new long[x.length], weight = new long[x.length], sqft = new long[x.length];
+    for (int p = 0; p &lt; n; p++) {
+        Pattern pat = patterns.get(p);
+        int most = zoneLen / pat.depth();               // rows of p that fit in one zone
+        for (int s = 0; s &lt; skus.size(); s++)
+            if (pat.counts()[s] &gt; 0) most = Math.min(most, skus.get(s).available() / pat.counts()[s]);
+        for (int z = 0; z &lt; zones; z++) {
+            int k = p * zones + z;
+            x[k] = model.newIntVar(0, most, "x_" + p + "_" + z);
+            depth[k] = pat.depth(); weight[k] = pat.weight(); sqft[k] = pat.sqft();
+        }
+    }
+    for (int z = 0; z &lt; zones; z++) {                   // rows in each zone fit its length
+        long[] inZone = new long[x.length];
+        for (int p = 0; p &lt; n; p++) inZone[p * zones + z] = depth[p * zones + z];
+        model.addLessOrEqual(LinearExpr.weightedSum(x, inZone), zoneLen);
+    }
+    model.addLessOrEqual(LinearExpr.weightedSum(x, weight), t.payload());   // payload
+    for (int s = 0; s &lt; skus.size(); s++) {             // no more units than the dock holds
+        long[] units = new long[x.length];
+        for (int p = 0; p &lt; n; p++)
+            for (int z = 0; z &lt; zones; z++) units[p * zones + z] = patterns.get(p).counts()[s];
+        model.addLessOrEqual(LinearExpr.weightedSum(x, units), skus.get(s).available());
+    }
+    if (balanced) {                                     // 100 * zone weight &lt;= share * total
+        for (int z = 0; z &lt; zones; z++) {
+            long[] c = new long[x.length];
+            for (int k = 0; k &lt; x.length; k++)
+                c[k] = (k % zones == z ? 100 * weight[k] : 0) - (long) t.maxZoneSharePct() * weight[k];
+            model.addLessOrEqual(LinearExpr.weightedSum(x, c), 0);
+        }
+    }
+    model.maximize(LinearExpr.weightedSum(x, sqft));
+
+    CpSolver solver = new CpSolver();
+    solver.getParameters().setNumWorkers(1).setMaxDeterministicTime(30.0);
+    CpSolverStatus status = solver.solve(model);</code></pre></div><div class="tabpanel" role="tabpanel" id="panel-csharp" aria-labelledby="tab-csharp"><h3 class="tabhead">C#</h3><p class="note">Full file: <a href="code/csharp/LoadPlanner.cs">LoadPlanner.cs</a> · <a href="code/csharp/LoadPlanner.csproj">LoadPlanner.csproj</a> · <b>Never compiled or run.</b> No .NET SDK was available and NuGet was unreachable; read it as a translation.</p><p class="meta">Columns and row patterns</p><pre><code>public static List&lt;Column&gt; EnumerateColumns(Trailer t, List&lt;Sku&gt; skus)
+{
+    var cols = new List&lt;Column&gt;();
+    for (int b = 0; b &lt; skus.Count; b++)
+    {
+        Sku bse = skus[b];
+        foreach (bool turned in bse.Orientations())
+        {
+            var (across, depth) = bse.Footprint(turned);
+            if (across &gt; t.Width || bse.Height &gt; t.Height) continue;
+            cols.Add(new Column(b, turned, -1, across, depth, bse.Height));
+            if (!bse.BaseOk) continue;                       // nothing may ride on this unit
+            for (int k = 0; k &lt; skus.Count; k++)
+            {
+                Sku top = skus[k];
+                if (top.TopOk                                    // may be stacked
+                    &amp;&amp; bse.Height + top.Height &lt;= t.Height       // fits the door
+                    &amp;&amp; top.Weight &lt;= bse.Weight                  // never heavier on top
+                    &amp;&amp; top.FitsOn(across, depth))                // no overhang
+                    cols.Add(new Column(b, turned, k, across, depth, bse.Height + top.Height));
+            }
+        }
+    }
+    return cols;
+}
+
+static long rowsMultisets, rowsOrdered;
+
+/// &lt;summary&gt;Multisets of columns in non-decreasing index order; keep the shallowest row per unit mix.&lt;/summary&gt;
+public static List&lt;Pattern&gt; EnumeratePatterns(Trailer t, List&lt;Sku&gt; skus, List&lt;Column&gt; cols)
+{
+    var best = new Dictionary&lt;string, int&gt;();
+    var patterns = new List&lt;Pattern&gt;();
+    Extend(0, t.Width, new List&lt;int&gt;(), skus, cols, best, patterns);
+    return patterns;
+}
+
+static void Extend(int start, int widthLeft, List&lt;int&gt; chosen, List&lt;Sku&gt; skus, List&lt;Column&gt; cols,
+                   Dictionary&lt;string, int&gt; best, List&lt;Pattern&gt; patterns)
+{
+    for (int i = start; i &lt; cols.Count; i++)
+    {
+        if (cols[i].Across &gt; widthLeft) continue;
+        chosen.Add(i);
+        Pattern p = MakePattern(chosen, skus, cols);
+        rowsMultisets++;
+        rowsOrdered += Arrangements(chosen);
+        string key = string.Join(",", p.Counts);
+        if (!best.TryGetValue(key, out int at))
+        {
+            best[key] = patterns.Count;
+            patterns.Add(p);
+        }
+        else if (p.Depth &lt; patterns[at].Depth)
+        {
+            patterns[at] = p;                                // same units in less depth dominates
+        }
+        Extend(i, widthLeft - cols[i].Across, chosen, skus, cols, best, patterns);
+        chosen.RemoveAt(chosen.Count - 1);
+    }
+}</code></pre><p class="meta">The integer program</p><pre><code>/// &lt;summary&gt;x[p, z] = rows of pattern p in zone z. Maximize square feet.&lt;/summary&gt;
+public static Solution Solve(Trailer t, List&lt;Sku&gt; skus, List&lt;Pattern&gt; patterns, bool balanced)
+{
+    int zones = balanced ? t.Zones : 1;
+    int zoneLen = t.Length / zones;
+    int n = patterns.Count;
+    var model = new CpModel();
+    var x = new IntVar[n * zones];                           // index p * zones + z
+    long[] depth = new long[x.Length], weight = new long[x.Length], sqft = new long[x.Length];
+    for (int p = 0; p &lt; n; p++)
+    {
+        Pattern pat = patterns[p];
+        int most = zoneLen / pat.Depth;                      // rows of p that fit in one zone
+        for (int s = 0; s &lt; skus.Count; s++)
+            if (pat.Counts[s] &gt; 0) most = Math.Min(most, skus[s].Available / pat.Counts[s]);
+        for (int z = 0; z &lt; zones; z++)
+        {
+            int k = p * zones + z;
+            x[k] = model.NewIntVar(0, most, $"x_{p}_{z}");
+            depth[k] = pat.Depth; weight[k] = pat.Weight; sqft[k] = pat.Sqft;
+        }
+    }
+    for (int z = 0; z &lt; zones; z++)                          // rows in each zone fit its length
+    {
+        var inZone = new long[x.Length];
+        for (int p = 0; p &lt; n; p++) inZone[p * zones + z] = depth[p * zones + z];
+        model.Add(LinearExpr.WeightedSum(x, inZone) &lt;= zoneLen);
+    }
+    model.Add(LinearExpr.WeightedSum(x, weight) &lt;= t.Payload);   // payload
+    for (int s = 0; s &lt; skus.Count; s++)                     // no more units than the dock holds
+    {
+        var units = new long[x.Length];
+        for (int p = 0; p &lt; n; p++)
+            for (int z = 0; z &lt; zones; z++) units[p * zones + z] = patterns[p].Counts[s];
+        model.Add(LinearExpr.WeightedSum(x, units) &lt;= skus[s].Available);
+    }
+    if (balanced)                                            // 100 * zone weight &lt;= share * total
+    {
+        for (int z = 0; z &lt; zones; z++)
+        {
+            var c = new long[x.Length];
+            for (int k = 0; k &lt; x.Length; k++)
+                c[k] = (k % zones == z ? 100 * weight[k] : 0) - (long)t.MaxZoneSharePct * weight[k];
+            model.Add(LinearExpr.WeightedSum(x, c) &lt;= 0);
+        }
+    }
+    model.Maximize(LinearExpr.WeightedSum(x, sqft));
+
+    var solver = new CpSolver();
+    solver.StringParameters = "num_workers:1 max_deterministic_time:30";
+    CpSolverStatus status = solver.Solve(model);</code></pre></div></div><!--/gen:code-->
+  <p>This page is generated too. <a href="code/python/build_page.py">build_page.py</a> runs the model and writes every number, table, figure and code excerpt above into it, along with <a href="results.json">results.json</a>. Run with <code>--check</code>, it fails if the page and the code disagree. The <a href="code/README.md">code README</a> has the commands.</p>
+
+  <h2>What this model leaves out</h2>
+  <ul>
+    <li><strong>Rows only.</strong> Columns in a row share one depth, and rows span the width. No pinwheeling, and no unit turned to fill the gap behind a shallower column.</li>
+    <li><strong>Two levels of whole units.</strong> No third tier, and no two short units side by side on one tall base. Mixed-height stacking would need columns with more than one unit per level.</li>
+    <li><strong>Securement.</strong> Load bars, airbags and straps, and the gaps they need, aren't modelled.</li>
+    <li><strong>Unloading order.</strong> One stop is assumed. With several stops, the last stop's units must go in first, nearest the nose, and row counts alone can't express that.</li>
+    <li><strong>Crush strength.</strong> The stacking flags and the "never heavier on top" rule stand in for compression strength, which depends on the board, the humidity and the time in transit.</li>
+    <li><strong>Must-ship orders.</strong> Real loads are built from orders that are due, not just from whatever is densest. That's a lower bound per SKU, Σₚ aₛₚ xₚ ≥ dueₛ: one more line in each file, left for later.</li>
+    <li><strong>Exact axle loads and side-to-side balance.</strong> These need the trailer's tare, the axle positions and the limits that apply.</li>
+  </ul>
+  <p>Plant data would change it in five places:</p>
+  <ul>
+    <li>unit dimensions and scale weights measured at the dock, instead of sheet arithmetic;</li>
+    <li>the inside dimensions and door openings of the trailers the carriers actually send;</li>
+    <li>the plant's own stacking rules by grade, customer and season;</li>
+    <li>orders, due dates and stop sequences;</li>
+    <li>damage claims, which show where the stacking rules are too loose.</li>
+  </ul>
+
+  <h2>Further reading</h2>
+  <ul>
+    <li>H. P. Williams, <cite>Model Building in Mathematical Programming</cite>, Wiley. A book reference only: it wasn't opened while writing this note, and nothing here is quoted from it.</li>
+    <li>Google OR-Tools documentation, opened on 5 December 2026: <a href="https://developers.google.com/optimization/cp/cp_solver">CP-SAT Solver</a>, <a href="https://developers.google.com/optimization/cp/cp_tasks">Setting solver limits</a>, and <a href="https://developers.google.com/optimization/pack/multiple_knapsack">Solving a multiple knapsacks problem</a>, a close cousin of this model, shown with both a MIP solver and CP-SAT.</li>
+    <li>The earlier work this note builds on, by the same author: <a href="https://justfetz.github.io/posts/truck-cubing-3d.html">Truck cubing in 3D</a>, a heuristic loader with a 3D view, and the <a href="https://github.com/justfetz/truck-cubing-bin-packing">truck-cubing-bin-packing</a> repository: bin packing and truck counts in Java, Python and OR-Tools.</li>
+    <li>Background, cited from memory and not opened for this note: P. C. Gilmore and R. E. Gomory, "A linear programming approach to the cutting-stock problem," <cite>Operations Research</cite>, 1961, on patterns and column generation; W. E. Smith, "Various optimizers for single-stage production," <cite>Naval Research Logistics Quarterly</cite>, 1956, on the scheduling rule used for the CG range.</li>
+  </ul>
+<p style="margin-top:28px"><a class="btn" href="../research/index.html">← All research</a></p></article></div></section></main>
+<footer class="footer"><div class="wrap">
+  <span>Talk to My Machine · research &amp; engineering for corrugated</span>
+  <span>Synthetic and public data. No plant results claimed.</span>
+</div></footer>
+<script>
+{const b=document.querySelector('.menu'),n=document.querySelector('#navigation');
+const close=()=>{n.classList.remove('open');b.setAttribute('aria-expanded','false')};
+b.addEventListener('click',()=>{const o=n.classList.toggle('open');b.setAttribute('aria-expanded',String(o))});
+n.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&n.classList.contains('open')){close();b.focus()}});}
+</script>
+<script>
+{document.querySelectorAll('.tabs').forEach(t=>{t.classList.add('js');const tabs=[...t.querySelectorAll('[role=tab]')],panels=[...t.querySelectorAll('[role=tabpanel]')];
+const show=i=>{tabs.forEach((b,j)=>{b.setAttribute('aria-selected',String(i===j));b.tabIndex=i===j?0:-1});panels.forEach((p,j)=>{p.hidden=i!==j})};
+tabs.forEach((b,i)=>{b.addEventListener('click',()=>show(i));b.addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(k){const m=(i+k+tabs.length)%tabs.length;show(m);tabs[m].focus()}})});show(0)});}
+</script>
+</body>
+</html>

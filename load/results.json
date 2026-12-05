@@ -1,0 +1,599 @@
+{
+ "note": "Synthetic example. Written by load/code/python/build_page.py; do not edit by hand.",
+ "trailer": {
+  "length": 630,
+  "width": 100,
+  "height": 108,
+  "payload": 44000,
+  "zones": 2,
+  "max_zone_share_pct": 52,
+  "kingpin": 36,
+  "tandem": 570
+ },
+ "skus": [
+  {
+   "name": "A",
+   "label": "C-flute 48x40",
+   "length": 48,
+   "width": 40,
+   "height": 53,
+   "sheets": 300,
+   "lb_per_msf": 125,
+   "pallet_lb": 45,
+   "turnable": true,
+   "base_ok": true,
+   "top_ok": true,
+   "available": 16,
+   "sqft": 4000,
+   "weight": 545
+  },
+  {
+   "name": "B",
+   "label": "BC double wall 48x48",
+   "length": 48,
+   "width": 48,
+   "height": 55,
+   "sheets": 180,
+   "lb_per_msf": 210,
+   "pallet_lb": 45,
+   "turnable": true,
+   "base_ok": true,
+   "top_ok": true,
+   "available": 12,
+   "sqft": 2880,
+   "weight": 649
+  },
+  {
+   "name": "C",
+   "label": "C-flute large sheet 60x48",
+   "length": 60,
+   "width": 48,
+   "height": 58,
+   "sheets": 330,
+   "lb_per_msf": 125,
+   "pallet_lb": 45,
+   "turnable": true,
+   "base_ok": true,
+   "top_ok": true,
+   "available": 12,
+   "sqft": 6600,
+   "weight": 870
+  },
+  {
+   "name": "D",
+   "label": "B-flute 54x44",
+   "length": 54,
+   "width": 44,
+   "height": 50,
+   "sheets": 360,
+   "lb_per_msf": 110,
+   "pallet_lb": 45,
+   "turnable": true,
+   "base_ok": true,
+   "top_ok": true,
+   "available": 12,
+   "sqft": 5940,
+   "weight": 698
+  },
+  {
+   "name": "E",
+   "label": "E-flute small 40x32",
+   "length": 40,
+   "width": 32,
+   "height": 40,
+   "sheets": 560,
+   "lb_per_msf": 95,
+   "pallet_lb": 45,
+   "turnable": true,
+   "base_ok": true,
+   "top_ok": true,
+   "available": 18,
+   "sqft": 4977,
+   "weight": 517
+  },
+  {
+   "name": "F",
+   "label": "Heavy double wall 50x40",
+   "length": 50,
+   "width": 40,
+   "height": 53,
+   "sheets": 170,
+   "lb_per_msf": 320,
+   "pallet_lb": 45,
+   "turnable": true,
+   "base_ok": true,
+   "top_ok": false,
+   "available": 10,
+   "sqft": 2361,
+   "weight": 800
+  },
+  {
+   "name": "G",
+   "label": "C-flute tall 52x46",
+   "length": 52,
+   "width": 46,
+   "height": 63,
+   "sheets": 360,
+   "lb_per_msf": 125,
+   "pallet_lb": 45,
+   "turnable": true,
+   "base_ok": true,
+   "top_ok": true,
+   "available": 8,
+   "sqft": 5980,
+   "weight": 792
+  },
+  {
+   "name": "H",
+   "label": "Printed die-cut 44x36",
+   "length": 44,
+   "width": 36,
+   "height": 43,
+   "sheets": 240,
+   "lb_per_msf": 130,
+   "pallet_lb": 45,
+   "turnable": true,
+   "base_ok": false,
+   "top_ok": true,
+   "available": 10,
+   "sqft": 2640,
+   "weight": 388
+  }
+ ],
+ "census": {
+  "considered": 272,
+  "not_turnable": 0,
+  "same_as_other_orientation": 71,
+  "too_wide": 0,
+  "too_tall": 57,
+  "stacking_not_allowed": 44,
+  "heavier_on_top": 30,
+  "overhang": 20,
+  "legal": 50
+ },
+ "enumeration": {
+  "rows_multisets": 1062,
+  "rows_ordered": 2042,
+  "patterns": 287
+ },
+ "plans": {
+  "greedy": {
+   "sqft": 276586,
+   "lb": 33482,
+   "floor_in": 598,
+   "units": 58,
+   "status": null,
+   "bound": null,
+   "rows": [
+    {
+     "start_in": 0,
+     "pattern": 28
+    },
+    {
+     "start_in": 40,
+     "pattern": 28
+    },
+    {
+     "start_in": 80,
+     "pattern": 28
+    },
+    {
+     "start_in": 120,
+     "pattern": 28
+    },
+    {
+     "start_in": 160,
+     "pattern": 211
+    },
+    {
+     "start_in": 214,
+     "pattern": 211
+    },
+    {
+     "start_in": 268,
+     "pattern": 211
+    },
+    {
+     "start_in": 322,
+     "pattern": 248
+    },
+    {
+     "start_in": 362,
+     "pattern": 248
+    },
+    {
+     "start_in": 402,
+     "pattern": 248
+    },
+    {
+     "start_in": 442,
+     "pattern": 283
+    },
+    {
+     "start_in": 494,
+     "pattern": 283
+    },
+    {
+     "start_in": 546,
+     "pattern": 283
+    }
+   ]
+  },
+  "optimal": {
+   "sqft": 304066,
+   "lb": 36842,
+   "floor_in": 624,
+   "units": 58,
+   "status": "OPTIMAL",
+   "bound": 304066,
+   "rows": [
+    {
+     "start_in": 0,
+     "pattern": 35
+    },
+    {
+     "start_in": 48,
+     "pattern": 35
+    },
+    {
+     "start_in": 96,
+     "pattern": 35
+    },
+    {
+     "start_in": 144,
+     "pattern": 35
+    },
+    {
+     "start_in": 192,
+     "pattern": 35
+    },
+    {
+     "start_in": 240,
+     "pattern": 35
+    },
+    {
+     "start_in": 288,
+     "pattern": 35
+    },
+    {
+     "start_in": 336,
+     "pattern": 35
+    },
+    {
+     "start_in": 384,
+     "pattern": 157
+    },
+    {
+     "start_in": 444,
+     "pattern": 157
+    },
+    {
+     "start_in": 504,
+     "pattern": 248
+    },
+    {
+     "start_in": 544,
+     "pattern": 248
+    },
+    {
+     "start_in": 584,
+     "pattern": 248
+    }
+   ]
+  },
+  "balanced": {
+   "sqft": 299486,
+   "lb": 36282,
+   "floor_in": 624,
+   "units": 58,
+   "status": "OPTIMAL",
+   "bound": 299486,
+   "rows": [
+    {
+     "start_in": 0,
+     "pattern": 28
+    },
+    {
+     "start_in": 40,
+     "pattern": 28
+    },
+    {
+     "start_in": 80,
+     "pattern": 35
+    },
+    {
+     "start_in": 128,
+     "pattern": 35
+    },
+    {
+     "start_in": 176,
+     "pattern": 35
+    },
+    {
+     "start_in": 224,
+     "pattern": 35
+    },
+    {
+     "start_in": 272,
+     "pattern": 248
+    },
+    {
+     "start_in": 315,
+     "pattern": 157
+    },
+    {
+     "start_in": 375,
+     "pattern": 157
+    },
+    {
+     "start_in": 435,
+     "pattern": 157
+    },
+    {
+     "start_in": 495,
+     "pattern": 221
+    },
+    {
+     "start_in": 547,
+     "pattern": 248
+    },
+    {
+     "start_in": 587,
+     "pattern": 248
+    }
+   ]
+  }
+ },
+ "patterns_used": {
+  "28": {
+   "text": "A on A (turned) \u00d72",
+   "depth": 40,
+   "sqft": 16000,
+   "weight": 2180,
+   "counts": [
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "35": {
+   "text": "A on A \u00b7 D on C (turned)",
+   "depth": 48,
+   "sqft": 20540,
+   "weight": 2658,
+   "counts": [
+    2,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "157": {
+   "text": "D on C \u00d72",
+   "depth": 60,
+   "sqft": 25080,
+   "weight": 3136,
+   "counts": [
+    0,
+    0,
+    2,
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "211": {
+   "text": "D on D \u00d72",
+   "depth": 54,
+   "sqft": 23760,
+   "weight": 2792,
+   "counts": [
+    0,
+    0,
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "221": {
+   "text": "D on D (turned) \u00b7 H on G",
+   "depth": 52,
+   "sqft": 20500,
+   "weight": 2576,
+   "counts": [
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    1,
+    1
+   ]
+  },
+  "248": {
+   "text": "E on E \u00d73",
+   "depth": 40,
+   "sqft": 29862,
+   "weight": 3102,
+   "counts": [
+    0,
+    0,
+    0,
+    0,
+    6,
+    0,
+    0,
+    0
+   ]
+  },
+  "283": {
+   "text": "H on G \u00d72",
+   "depth": 52,
+   "sqft": 17240,
+   "weight": 2360,
+   "counts": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    2
+   ]
+  }
+ },
+ "payload_sensitivity": [
+  {
+   "payload": 30000,
+   "sqft": 253586,
+   "bound": 254227,
+   "status": "FEASIBLE",
+   "lb": 29990,
+   "greedy_sqft": 250726
+  },
+  {
+   "payload": 34000,
+   "sqft": 283946,
+   "bound": 283946,
+   "status": "OPTIMAL",
+   "lb": 33964,
+   "greedy_sqft": 276586
+  },
+  {
+   "payload": 36000,
+   "sqft": 298046,
+   "bound": 298046,
+   "status": "OPTIMAL",
+   "lb": 35999,
+   "greedy_sqft": 276586
+  },
+  {
+   "payload": 40000,
+   "sqft": 304066,
+   "bound": 304066,
+   "status": "OPTIMAL",
+   "lb": 36842,
+   "greedy_sqft": 276586
+  },
+  {
+   "payload": 44000,
+   "sqft": 304066,
+   "bound": 304066,
+   "status": "OPTIMAL",
+   "lb": 36842,
+   "greedy_sqft": 276586
+  }
+ ],
+ "balance_rules": [
+  {
+   "zones": 1,
+   "share": null,
+   "sqft": 304066,
+   "bound": 304066,
+   "status": "OPTIMAL"
+  },
+  {
+   "zones": 2,
+   "share": 55,
+   "sqft": 304066,
+   "bound": 304066,
+   "status": "OPTIMAL"
+  },
+  {
+   "zones": 2,
+   "share": 52,
+   "sqft": 299486,
+   "bound": 299486,
+   "status": "OPTIMAL"
+  },
+  {
+   "zones": 2,
+   "share": 50,
+   "sqft": 293187,
+   "bound": 300232,
+   "status": "FEASIBLE"
+  },
+  {
+   "zones": 3,
+   "share": 36,
+   "sqft": 296846,
+   "bound": 296846,
+   "status": "OPTIMAL"
+  }
+ ],
+ "values": {
+  "n_skus": "8",
+  "n_dock": "98",
+  "n_considered": "272",
+  "n_columns": "50",
+  "n_ordered": "2,042",
+  "n_multisets": "1,062",
+  "n_patterns": "287",
+  "L": "630",
+  "W": "100",
+  "H": "108",
+  "P": "44,000",
+  "opt_msf": "304.1",
+  "greedy_msf": "276.6",
+  "bal_msf": "299.5",
+  "gain_msf": "27.5",
+  "gain_pct": "9.9%",
+  "opt_floor": "624",
+  "greedy_floor": "598",
+  "opt_empty": "6",
+  "greedy_empty": "32",
+  "opt_lb": "36,842",
+  "greedy_lb": "33,482",
+  "opt_lb_pct": "84%",
+  "opt_units": "58",
+  "greedy_units": "58",
+  "opt_rows": "13",
+  "greedy_rows": "13",
+  "opt_exhausted": "A, C, D, E",
+  "greedy_exhausted": "A, D, E",
+  "first_pattern": "248",
+  "first_text": "E on E \u00d73",
+  "first_density": "747",
+  "opt_patterns_used": "3",
+  "tight_payload": "30,000",
+  "tight_gap": "0.25%",
+  "cg_lo": "291",
+  "cg_hi": "333",
+  "cg_lo_pct": "46%",
+  "cg_hi_pct": "53%",
+  "tandem_lo": "48%",
+  "tandem_hi": "56%",
+  "kingpin": "36",
+  "tandem": "570",
+  "zones": "2",
+  "share": "52%",
+  "bal_front": "49.9%",
+  "bal_rear": "50.1%",
+  "bal_cg": "324",
+  "bal_cg_pct": "51%",
+  "bal_tandem": "54%",
+  "bal_cost": "4.6",
+  "bal_cost_pct": "1.5%",
+  "exact_gap": "2.3%",
+  "C_avail": "12",
+  "D_avail": "12",
+  "C_msf": "6.6",
+  "n_constraints": "10"
+ }
+}
