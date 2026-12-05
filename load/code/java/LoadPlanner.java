@@ -33,7 +33,9 @@ import java.util.Map;
 
 public final class LoadPlanner {
 
-    record Trailer(int length, int width, int height, int payload, int zones, int maxZoneSharePct) {}
+    record Trailer(int length, int width, int height, int payload, int zones, int maxZoneSharePct, int clearance) {
+        int stackLimit() { return height - clearance; }   // the door less the forklift clearance
+    }
 
     record Sku(String name, String label, int length, int width, int height, int sheets, int lbPerMsf,
                int palletLb, boolean turnable, boolean baseOk, boolean topOk, int available) {
@@ -62,13 +64,13 @@ public final class LoadPlanner {
             for (boolean turned : base.orientations()) {
                 int[] f = base.footprint(turned);
                 int across = f[0], depth = f[1];
-                if (across > t.width() || base.height() > t.height()) continue;
+                if (across > t.width() || base.height() > t.stackLimit()) continue;
                 cols.add(new Column(b, turned, -1, across, depth, base.height()));
                 if (!base.baseOk()) continue;               // nothing may ride on this unit
                 for (int k = 0; k < skus.size(); k++) {
                     Sku top = skus.get(k);
                     if (top.topOk()                                       // may be stacked
-                            && base.height() + top.height() <= t.height() // fits the door
+                            && base.height() + top.height() <= t.stackLimit() // fits the door
                             && top.weight() <= base.weight()              // never heavier on top
                             && top.fitsOn(across, depth)) {               // no overhang
                         cols.add(new Column(b, turned, k, across, depth, base.height() + top.height()));
@@ -213,7 +215,7 @@ public final class LoadPlanner {
         model.maximize(LinearExpr.weightedSum(x, sqft));
 
         CpSolver solver = new CpSolver();
-        solver.getParameters().setNumWorkers(1).setMaxDeterministicTime(30.0);
+        solver.getParameters().setNumWorkers(1).setMaxDeterministicTime(30.0); // work units, not seconds
         CpSolverStatus status = solver.solve(model);
     // [/page:model]
         if (status != CpSolverStatus.OPTIMAL && status != CpSolverStatus.FEASIBLE)
@@ -234,7 +236,7 @@ public final class LoadPlanner {
             v.put(f[0], Integer.parseInt(f[1].trim()));
         }
         return new Trailer(v.get("length_in"), v.get("width_in"), v.get("door_height_in"),
-                v.get("payload_lb"), v.get("zones"), v.get("max_zone_share_pct"));
+                v.get("payload_lb"), v.get("zones"), v.get("max_zone_share_pct"), v.get("clearance_in"));
     }
 
     static List<Sku> readSkus(Path path) throws IOException {

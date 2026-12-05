@@ -20,7 +20,10 @@ using Google.OrTools.Sat;
 
 public static class LoadPlanner
 {
-    public record Trailer(int Length, int Width, int Height, int Payload, int Zones, int MaxZoneSharePct);
+    public record Trailer(int Length, int Width, int Height, int Payload, int Zones, int MaxZoneSharePct, int Clearance)
+    {
+        public int StackLimit => Height - Clearance;            // the door less the forklift clearance
+    }
 
     public record Sku(string Name, string Label, int Length, int Width, int Height, int Sheets, int LbPerMsf,
                       int PalletLb, bool Turnable, bool BaseOk, bool TopOk, int Available)
@@ -49,14 +52,14 @@ public static class LoadPlanner
             foreach (bool turned in bse.Orientations())
             {
                 var (across, depth) = bse.Footprint(turned);
-                if (across > t.Width || bse.Height > t.Height) continue;
+                if (across > t.Width || bse.Height > t.StackLimit) continue;
                 cols.Add(new Column(b, turned, -1, across, depth, bse.Height));
                 if (!bse.BaseOk) continue;                       // nothing may ride on this unit
                 for (int k = 0; k < skus.Count; k++)
                 {
                     Sku top = skus[k];
                     if (top.TopOk                                    // may be stacked
-                        && bse.Height + top.Height <= t.Height       // fits the door
+                        && bse.Height + top.Height <= t.StackLimit   // fits the door
                         && top.Weight <= bse.Weight                  // never heavier on top
                         && top.FitsOn(across, depth))                // no overhang
                         cols.Add(new Column(b, turned, k, across, depth, bse.Height + top.Height));
@@ -218,7 +221,7 @@ public static class LoadPlanner
         model.Maximize(LinearExpr.WeightedSum(x, sqft));
 
         var solver = new CpSolver();
-        solver.StringParameters = "num_workers:1 max_deterministic_time:30";
+        solver.StringParameters = "num_workers:1 max_deterministic_time:30";   // work units, not seconds
         CpSolverStatus status = solver.Solve(model);
     // [/page:model]
         if (status != CpSolverStatus.Optimal && status != CpSolverStatus.Feasible)
@@ -240,7 +243,7 @@ public static class LoadPlanner
             v[f[0]] = int.Parse(f[1].Trim());
         }
         return new Trailer(v["length_in"], v["width_in"], v["door_height_in"], v["payload_lb"],
-                           v["zones"], v["max_zone_share_pct"]);
+                           v["zones"], v["max_zone_share_pct"], v["clearance_in"]);
     }
 
     static List<Sku> ReadSkus(string path) =>

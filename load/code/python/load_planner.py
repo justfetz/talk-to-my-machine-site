@@ -32,12 +32,18 @@ from ortools.sat.python import cp_model
 class Trailer:
     length: int  # inside length of the floor, in
     width: int  # usable width (inside width or door opening, whichever is narrower), in
-    height: int  # door height: the tallest stack that can be loaded, in
+    height: int  # height of the door opening, in
     payload: int  # payload limit, lb
     zones: int = 2  # balance extension: equal floor zones
     max_zone_share_pct: int = 52  # balance extension: heaviest share any zone may carry
     kingpin: int = 36  # axle illustration: kingpin distance from the nose, in
     tandem: int = 570  # axle illustration: trailer tandem centre from the nose, in
+    clearance: int = 2  # gap kept above a stack for the forklift, in
+
+    @property
+    def stack_limit(self) -> int:
+        """The tallest unit or two-high stack allowed: the door less the clearance."""
+        return self.height - self.clearance
 
 
 @dataclass(frozen=True)
@@ -109,7 +115,7 @@ def enumerate_columns(trailer: Trailer, skus: list[Sku]) -> list[Column]:
     for b, base in enumerate(skus):
         for turned in orientations(base):
             across, depth = footprint(base, turned)
-            if across > trailer.width or base.height > trailer.height:
+            if across > trailer.width or base.height > trailer.stack_limit:
                 continue  # too wide or too tall on its own
             cols.append(Column(b, turned, None, across, depth, base.height))
             if not base.base_ok:
@@ -117,7 +123,7 @@ def enumerate_columns(trailer: Trailer, skus: list[Sku]) -> list[Column]:
             for t, top in enumerate(skus):
                 if (
                     top.top_ok  # the top unit may be stacked
-                    and base.height + top.height <= trailer.height  # fits the door
+                    and base.height + top.height <= trailer.stack_limit  # fits the door
                     and top.weight <= base.weight  # never heavier on top
                     and fits_on(top, across, depth)  # no overhang
                 ):
@@ -208,7 +214,7 @@ def column_census(trailer: Trailer, skus: list[Sku]) -> dict[str, int]:
                 elif across > trailer.width:
                     reasons["too_wide"] += 1
                 elif top_choice is None:
-                    if base.height > trailer.height:
+                    if base.height > trailer.stack_limit:
                         reasons["too_tall"] += 1
                     else:
                         reasons["legal"] += 1
@@ -220,7 +226,7 @@ def column_census(trailer: Trailer, skus: list[Sku]) -> dict[str, int]:
                         reasons["not_turnable"] += 1
                     elif top_turned and (top.length == top.width or as_is_fits):
                         reasons["same_as_other_orientation"] += 1
-                    elif base.height + top.height > trailer.height:
+                    elif base.height + top.height > trailer.stack_limit:
                         reasons["too_tall"] += 1
                     elif not (base.base_ok and top.top_ok):
                         reasons["stacking_not_allowed"] += 1
@@ -263,6 +269,9 @@ def greedy(trailer: Trailer, skus: list[Sku], patterns: list[Pattern]) -> dict[i
 # ---------------------------------------------------------------- the integer program
 
 
+WORK_LIMIT = 30.0  # CP-SAT deterministic work budget: solver work units, not seconds
+
+
 @dataclass
 class Solution:
     status: str
@@ -273,7 +282,7 @@ class Solution:
 
 
 # [page:model]
-def solve(trailer, skus, patterns, balanced=False, work_limit=30.0) -> Solution:
+def solve(trailer, skus, patterns, balanced=False, work_limit=WORK_LIMIT) -> Solution:
     """Maximize square feet: x[p][z] = how many rows of pattern p stand in zone z.
 
     Unbalanced, the floor is one zone. Balanced, it is split into equal zones, every row
@@ -374,6 +383,32 @@ def cg_range(patterns: list[Pattern], picks: list[int]) -> tuple[Fraction, Fract
     return cg_of(by_density), cg_of(list(reversed(by_density)))
 
 
+def cg_range_zoned(trailer: Trailer, patterns: list[Pattern], use: dict, zones: int) -> tuple[Fraction, Fraction]:
+    """Lowest and highest centre of gravity over every legal layout of a zoned plan: inside each
+    zone, any order of its rows, pushed to the zone's front edge or to its back edge."""
+    zone_len = trailer.length // zones
+    lo = hi = Fraction(0)
+    total = 0
+    for z in range(zones):
+        rows = [p for (p, zz), k in use.items() if zz == z for _ in range(k)]
+        if not rows:
+            continue
+        slack = zone_len - sum(patterns[p].depth for p in rows)
+        heavy_first = sorted(rows, key=lambda p: (-Fraction(patterns[p].weight, patterns[p].depth), p))
+        for order, shift, acc in ((heavy_first, 0, "lo"), (heavy_first[::-1], slack, "hi")):
+            pos = z * zone_len + shift
+            m = Fraction(0)
+            for p in order:
+                m += patterns[p].weight * Fraction(2 * pos + patterns[p].depth, 2)
+                pos += patterns[p].depth
+            if acc == "lo":
+                lo += m
+            else:
+                hi += m
+        total += sum(patterns[p].weight for p in rows)
+    return lo / total, hi / total
+
+
 def check_load(trailer, skus, cols, patterns, rows, zones=1, max_share_pct=None) -> list[str]:
     """Re-check a placed load from the SKU data alone. Returns every violation found."""
     bad = []
@@ -411,8 +446,8 @@ def check_load(trailer, skus, cols, patterns, rows, zones=1, max_share_pct=None)
                     bad.append(f"row at {r.start}: {top.name} heavier than {base.name}")
                 if not fits_on(top, a, d):
                     bad.append(f"row at {r.start}: {top.name} overhangs {base.name}")
-            if h > trailer.height:
-                bad.append(f"row at {r.start}: stack {h} in exceeds door height")
+            if h > trailer.stack_limit:
+                bad.append(f"row at {r.start}: stack {h} in exceeds the door less clearance")
         if across > trailer.width:
             bad.append(f"row at {r.start}: {across} in exceeds width")
         if r.start < 0 or r.start + depth > trailer.length:
@@ -447,7 +482,7 @@ def read_trailer(path: str | Path) -> Trailer:
         v = {row["key"]: int(row["value"]) for row in csv.DictReader(f)}
     return Trailer(
         v["length_in"], v["width_in"], v["door_height_in"], v["payload_lb"],
-        v["zones"], v["max_zone_share_pct"], v["kingpin_in"], v["tandem_in"],
+        v["zones"], v["max_zone_share_pct"], v["kingpin_in"], v["tandem_in"], v["clearance_in"],
     )
 
 

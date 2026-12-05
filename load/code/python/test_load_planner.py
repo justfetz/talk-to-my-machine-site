@@ -128,3 +128,36 @@ def test_smiths_rule_gives_the_extreme_centres_of_gravity():
             pos += PATTERNS[p].depth
         seen.append(lp.centre_of_gravity(rows, PATTERNS))
     assert min(seen) == lo and max(seen) == hi
+
+
+def problems_of(*columns, start=0, zones=1, share=None, rows=None):
+    """Check hand-built columns as one row; the checker reads only the SKUs and each column's
+    base, top and orientation, never the stored widths or heights."""
+    cols = list(columns)
+    pat = lp.Pattern(tuple(range(len(cols))), (0,) * len(SKUS), 0, 0, 0, 0)
+    return " | ".join(lp.check_load(TRAILER, SKUS, cols, [pat], rows or [lp.Row(start, 0)], zones, share))
+
+
+def col(base, top=None, turned=False):
+    i = {s.name: k for k, s in enumerate(SKUS)}
+    return lp.Column(i[base], turned, None if top is None else i[top], 0, 0, 0)
+
+
+def test_the_checker_catches_each_kind_of_illegal_row():
+    assert problems_of(col("A", "A"), col("A", "A")) == ""  # a legal row first
+    assert "exceeds width" in problems_of(col("C", turned=True), col("C", turned=True))
+    assert "door less clearance" in problems_of(col("C", "C"))
+    assert "may not carry" in problems_of(col("H", "A"))
+    assert "may not ride on top" in problems_of(col("A", "F"))
+    assert "heavier than" in problems_of(col("A", "C"))
+    assert "overhangs" in problems_of(col("G", "D"))
+    assert "crosses a zone boundary" in problems_of(col("A", "A"), start=TRAILER.length // 2 - 10, zones=2)
+    two_front = [lp.Row(0, 0), lp.Row(48, 0)]
+    assert "over 52%" in problems_of(col("A", "A"), zones=2, share=52, rows=two_front)
+
+
+def test_zoned_cg_range_contains_every_layout_it_claims():
+    sol = lp.solve(TRAILER, SKUS, PATTERNS, balanced=True)
+    lo, hi = lp.cg_range_zoned(TRAILER, PATTERNS, sol.use, TRAILER.zones)
+    laid = lp.centre_of_gravity(lp.layout(TRAILER, PATTERNS, sol.use, TRAILER.zones), PATTERNS)
+    assert lo <= laid <= hi

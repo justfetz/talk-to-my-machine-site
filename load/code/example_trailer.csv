@@ -1,7 +1,8 @@
 key,value,meaning (every value is an assumption for this synthetic example; measure your own equipment)
 length_in,630,inside length of the trailer floor
 width_in,100,usable width: the narrower of the inside width and the door opening
-door_height_in,108,tallest stack that passes the door; a two-high stack must fit under it
+door_height_in,108,height of the door opening
+clearance_in,2,gap kept between the top of a stack and the door so a forklift can place it; a stack may be at most door_height_in minus this
 payload_lb,44000,payload limit used by the example; set it from your own tractor-trailer and lane
 zones,2,balance extension: the floor is split into this many equal zones
 max_zone_share_pct,52,balance extension: no zone may carry more than this share of the load's weight
