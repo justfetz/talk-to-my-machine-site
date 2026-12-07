@@ -106,3 +106,15 @@ th{font:500 11.5px var(--fm);letter-spacing:.06em;text-transform:uppercase;color
 .machine-row,.offer,.pub{grid-template-columns:1fr;gap:6px}.machine-row .btn{justify-self:start;margin-top:6px}.bridge{flex-direction:column;align-items:flex-start}.section{padding:48px 0}.hero{padding-top:34px}.card,.door{padding:20px}.brand{font-size:19px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 
+/* v6: research note cards */
+.note-card h3{text-transform:uppercase;font-size:clamp(22px,2vw,26px)}
+.note-card .art{padding:12px}
+.card .fig-note{font:500 10.5px/1.5 var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.flowgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px}
+.flowgrid>div{border:1px solid var(--rule);padding:10px 12px;display:grid;gap:4px}
+.card .flowgrid p{font-size:14px;color:var(--ink)}
+.flowgrid .flowwide{grid-column:1/-1;border-color:var(--ink);text-align:center;font:500 11px/1.5 var(--fm);letter-spacing:.08em;text-transform:uppercase}
+.flowstack{display:grid;gap:4px;font-size:14px}
+.flowstack>div{border:1px solid var(--rule);padding:8px 12px}
+.flowstack .arrow{border:0;padding:0;text-align:center;color:var(--soft)}
+.flowstack .meta{font-size:10px;margin-right:4px}
