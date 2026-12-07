@@ -4,14 +4,21 @@ Public landing page for `Talk to My Machine`, served at https://talktomymachine.
 
 ## What is here
 
-- `index.html`: the landing page. It links to the live machines: the data agent at https://shift.talktomymachine.ai and The Paper Network at https://justfetz.github.io/the-paper-network/. The scheduler is marked private preview.
-- `readiness.html`: the AI readiness details page, linked from the landing page's ladder section.
-- `CNAME`: the custom domain for GitHub Pages. `.nojekyll` serves the files as they are.
-- `archive/first-draft/`: the first hand-built version of the page, kept for reference.
+- `index.html`: the home page. `scheduler/`, `evaluations/` and `research/` hold the flagship scheduler page, the evaluation program and the research hub (`research/bond.html` is the first full note).
+- `site.css`, `fonts.css`, `fonts/`: one stylesheet and self-hosted fonts (Barlow, Barlow Condensed, IBM Plex Mono, SIL OFL). There is no build step and no third-party requests.
+- `CNAME` for talktomymachine.com, `.nojekyll`, `robots.txt` (with `/archive/` disallowed) and `sitemap.xml`.
+- `archive/v2/` and `archive/v3/`: earlier versions, marked noindex, kept for rollback.
 
-Both pages are self-contained exports from a design canvas: fonts, scripts and the page template are bundled inside each HTML file, so there is no build step.
+## Rolling back
 
-This repo is intended to be the public-facing project surface for the private/local application. It explains the product, architecture, manufacturing context, optimization layer, and AI/agent layer without exposing the full internal implementation.
+To v2, the design export:
+
+```bash
+cp archive/v2/index.html archive/v2/readiness.html .
+git commit -am "Roll back to landing v2" && git push
+```
+
+To v3: copy `archive/v3/index.html` to the root and change its `../../fonts.css` link back to `fonts.css`.
 
 ## Goals
 
